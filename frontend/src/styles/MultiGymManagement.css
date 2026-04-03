@@ -1,0 +1,379 @@
+/* MultiGymManagement Dashboard CSS */
+
+.multi-gym-management {
+  width: 100%;
+  padding: 2rem;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  min-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.dashboard-header {
+  margin-bottom: 2rem;
+}
+
+.dashboard-header h2 {
+  font-size: 2.2rem;
+  color: #1a237e;
+  margin: 0 0 0.5rem 0;
+  font-weight: 700;
+}
+
+.dashboard-header p {
+  font-size: 0.95rem;
+  color: #666;
+  margin: 0;
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Stats Section */
+.stats-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+}
+
+.stat-card.primary {
+  border-left: 4px solid #2196F3;
+}
+
+.stat-card.secondary {
+  border-left: 4px solid #9C27B0;
+}
+
+.stat-card.success {
+  border-left: 4px solid #4CAF50;
+}
+
+.stat-card.warning {
+  border-left: 4px solid #FF9800;
+}
+
+.stat-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: #999;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.25rem;
+}
+
+.stat-number {
+  font-size: 1.8rem;
+  color: #1a237e;
+  font-weight: 700;
+}
+
+/* Section Cards */
+.section-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.section-title {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.section-title h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #1a237e;
+  font-weight: 600;
+}
+
+/* Gyms List */
+.gyms-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.gym-overview-item {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8eef7 100%);
+  border-radius: 10px;
+  padding: 1.25rem;
+  border: 1px solid #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+.gym-overview-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #2196F3;
+}
+
+.gym-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.gym-header h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #1a237e;
+  font-weight: 600;
+}
+
+.status-badge {
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.status-badge.active {
+  background-color: #c8e6c9;
+  color: #1b5e20;
+}
+
+.status-badge.inactive {
+  background-color: #ffccbc;
+  color: #bf360c;
+}
+
+.status-badge.pending {
+  background-color: #ffe0b2;
+  color: #e65100;
+}
+
+.gym-details,
+.admin-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  gap: 1rem;
+}
+
+.detail .label {
+  color: #666;
+  font-weight: 500;
+}
+
+.detail .value {
+  color: #1a237e;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Admins List */
+.admins-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.admin-overview-item {
+  background: linear-gradient(135deg, #faf5ff 0%, #f3e5f5 100%);
+  border-radius: 10px;
+  padding: 1.25rem;
+  border: 1px solid #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+.admin-overview-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #9C27B0;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 1rem;
+}
+
+.admin-header h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #1a237e;
+  font-weight: 600;
+}
+
+.role-badge {
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.role-badge.super_admin {
+  background-color: #e8d5ff;
+  color: #4a148c;
+}
+
+.role-badge.gym_admin {
+  background-color: #b3e5fc;
+  color: #01579b;
+}
+
+.role-badge.trainer {
+  background-color: #fff9c4;
+  color: #f57f17;
+}
+
+/* Network Stats */
+.network-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: linear-gradient(90deg, #f5f7fa 0%, #e8eef7 100%);
+  border-radius: 8px;
+  border-left: 3px solid #2196F3;
+}
+
+.stat-row .label {
+  font-weight: 500;
+  color: #666;
+}
+
+.stat-row .value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1a237e;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .stats-section {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+
+  .gyms-list,
+  .admins-list {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .multi-gym-management {
+    padding: 1rem;
+  }
+
+  .dashboard-header h2 {
+    font-size: 1.6rem;
+  }
+
+  .stats-section {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .stat-card {
+    padding: 1rem;
+  }
+
+  .stat-icon {
+    font-size: 2rem;
+  }
+
+  .stat-number {
+    font-size: 1.5rem;
+  }
+
+  .gyms-list,
+  .admins-list {
+    grid-template-columns: 1fr;
+  }
+
+  .gym-header,
+  .admin-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .detail {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .detail .value {
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-header h2 {
+    font-size: 1.3rem;
+  }
+
+  .stats-section {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+  }
+
+  .stat-number {
+    font-size: 1.3rem;
+  }
+
+  .section-card {
+    padding: 1rem;
+  }
+}

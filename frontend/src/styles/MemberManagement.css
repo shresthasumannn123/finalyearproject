@@ -1,0 +1,597 @@
+/* MemberManagement CSS */
+
+.member-management {
+  width: 100%;
+  padding: 2rem;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  min-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.member-header {
+  margin-bottom: 2rem;
+}
+
+.member-header h2 {
+  margin: 0;
+  font-size: 2rem;
+  color: #1a237e;
+  font-weight: 700;
+}
+
+/* Gym Selector */
+.selector-group {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+}
+
+.selector-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.selector-label {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #1a237e;
+  font-size: 0.95rem;
+}
+
+.selector-select {
+  padding: 0.75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: white;
+  min-width: 250px;
+}
+
+.selector-select:focus {
+  outline: none;
+  border-color: #4CAF50;
+  box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+}
+
+/* Gym Info Card */
+.gym-info-card {
+  background: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+  color: white;
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.gym-info-header {
+  margin-bottom: 1.5rem;
+}
+
+.gym-info-title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.gym-info-location {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+
+.gym-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1.5rem;
+}
+
+.stat-item {
+  background: rgba(255, 255, 255, 0.15);
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.9;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+/* Members Table */
+.members-table-container {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.members-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.members-table thead {
+  background: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+  color: white;
+  font-weight: 600;
+}
+
+.members-table th {
+  padding: 1.25rem;
+  text-align: left;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.members-table td {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.95rem;
+}
+
+.members-table tbody tr {
+  transition: all 0.3s ease;
+}
+
+.members-table tbody tr:hover {
+  background: #fafafa;
+}
+
+.member-name {
+  color: #1a237e;
+  font-weight: 600;
+}
+
+.member-email {
+  color: #666;
+}
+
+.membership-type {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: #E8F5E9;
+  color: #1B5E20;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-badge.active {
+  background: #C8E6C9;
+  color: #1B5E20;
+}
+
+.status-badge.inactive {
+  background: #FFCCBC;
+  color: #BF360C;
+}
+
+.status-badge.pending {
+  background: #FFE0B2;
+  color: #E65100;
+}
+
+/* Action Buttons */
+.table-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action-btn {
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.action-btn.view {
+  background: #E3F2FD;
+  color: #1976D2;
+}
+
+.action-btn.view:hover {
+  background: #BBDEFB;
+  transform: translateY(-2px);
+}
+
+.action-btn.delete {
+  background: #FFEBEE;
+  color: #D32F2F;
+}
+
+.action-btn.delete:hover {
+  background: #FFCDD2;
+  transform: translateY(-2px);
+}
+
+/* Empty State */
+.empty-state {
+  background: white;
+  border-radius: 12px;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #999;
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.empty-state-text {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-content {
+  text-align: center;
+}
+
+.modal-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.modal-title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.3rem;
+  color: #1a237e;
+  font-weight: 700;
+}
+
+.modal-message {
+  color: #666;
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.modal-btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.modal-btn.primary {
+  background: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+  color: white;
+}
+
+.modal-btn.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.modal-btn.secondary {
+  background: #f0f0f0;
+  color: #333;
+}
+
+.modal-btn.secondary:hover {
+  background: #e0e0e0;
+}
+
+/* Confirmation Dialog */
+.confirmation-dialog {
+  max-width: 350px;
+}
+
+.confirmation-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.confirmation-btn {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.confirmation-btn.cancel {
+  background: #f0f0f0;
+  color: #333;
+}
+
+.confirmation-btn.cancel:hover {
+  background: #e0e0e0;
+}
+
+.confirmation-btn.confirm {
+  background: #ff5252;
+  color: white;
+}
+
+.confirmation-btn.confirm:hover {
+  background: #ff1744;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .selector-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .selector-select {
+    min-width: auto;
+  }
+
+  .gym-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .members-table th,
+  .members-table td {
+    padding: 0.9rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .member-management {
+    padding: 1rem;
+  }
+
+  .member-header h2 {
+    font-size: 1.5rem;
+  }
+
+  .selector-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .selector-select {
+    min-width: auto;
+  }
+
+  .gym-info-card {
+    padding: 1.5rem;
+  }
+
+  .gym-info-title {
+    font-size: 1.2rem;
+  }
+
+  .gym-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .stat-item {
+    padding: 0.75rem;
+  }
+
+  .members-table {
+    min-width: 800px;
+  }
+
+  .members-table th,
+  .members-table td {
+    padding: 0.8rem;
+    font-size: 0.85rem;
+  }
+
+  .membership-type,
+  .status-badge {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+  }
+
+  .action-btn {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+  }
+
+  .modal {
+    max-width: 95%;
+    padding: 1.5rem;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .member-management {
+    padding: 1rem 0.5rem;
+  }
+
+  .member-header h2 {
+    font-size: 1.2rem;
+  }
+
+  .selector-group {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+
+  .selector-label {
+    font-size: 0.85rem;
+  }
+
+  .selector-select {
+    font-size: 0.85rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .gym-info-card {
+    padding: 1rem;
+  }
+
+  .gym-info-title {
+    font-size: 1rem;
+  }
+
+  .gym-info-location {
+    font-size: 0.85rem;
+  }
+
+  .gym-stats {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .stat-item {
+    padding: 0.6rem;
+  }
+
+  .stat-value {
+    font-size: 1.4rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+  }
+
+  .members-table {
+    min-width: 600px;
+  }
+
+  .members-table th,
+  .members-table td {
+    padding: 0.6rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .membership-type,
+  .status-badge {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.65rem;
+  }
+
+  .action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.65rem;
+  }
+
+  .table-actions {
+    gap: 0.25rem;
+  }
+
+  .modal {
+    padding: 1rem;
+  }
+
+  .modal-title {
+    font-size: 1.1rem;
+  }
+
+  .modal-message {
+    font-size: 0.9rem;
+  }
+
+  .modal-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .modal-btn {
+    width: 100%;
+  }
+}

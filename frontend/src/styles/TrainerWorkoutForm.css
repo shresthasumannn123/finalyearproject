@@ -1,0 +1,367 @@
+.trainer-workout-form {
+  max-width: 900px;
+  margin: 20px auto;
+  padding: 30px;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  border-radius: 12px;
+  border: 1px solid #0f3460;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.trainer-workout-form h2 {
+  font-size: 28px;
+  color: #00d4ff;
+  margin-bottom: 30px;
+  text-shadow: 0 2px 10px rgba(0, 212, 255, 0.3);
+}
+
+.form-section {
+  margin-bottom: 40px;
+  padding: 20px;
+  background: rgba(15, 52, 96, 0.3);
+  border-radius: 8px;
+  border-left: 4px solid #00d4ff;
+}
+
+.form-section h3 {
+  color: #00d4ff;
+  margin-bottom: 20px;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.form-section h4 {
+  color: #e0e0e0;
+  margin: 15px 0 10px 0;
+  font-size: 14px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  color: #b0b0b0;
+  font-size: 14px;
+  margin-bottom: 8px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #0f3460;
+  border-radius: 6px;
+  background: rgba(10, 25, 47, 0.8);
+  color: #ffffff;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #00d4ff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+  background: rgba(10, 25, 47, 0.95);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+/* Days Selector */
+.days-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.day-checkbox {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  background: rgba(20, 40, 60, 0.6);
+  border: 1px solid #0f3460;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  color: #e0e0e0;
+}
+
+.day-checkbox:hover {
+  border-color: #00d4ff;
+  background: rgba(20, 40, 60, 0.9);
+}
+
+.day-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  cursor: pointer;
+  accent-color: #00d4ff;
+}
+
+/* Exercise Builder */
+.exercise-builder {
+  background: rgba(10, 25, 47, 0.5);
+  padding: 15px;
+  border-radius: 6px;
+  border: 1px solid #0f3460;
+}
+
+.day-selector {
+  margin-bottom: 20px;
+}
+
+.exercise-input {
+  background: rgba(15, 52, 96, 0.2);
+  padding: 20px;
+  border-radius: 6px;
+  border: 1px solid #0f3460;
+  margin-top: 15px;
+}
+
+.btn-add-exercise,
+.btn-add-day,
+.btn-submit {
+  padding: 12px 24px;
+  margin-top: 15px;
+  background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+  color: #000;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 13px;
+}
+
+.btn-add-exercise:hover,
+.btn-add-day:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+}
+
+.btn-add-day {
+  margin-left: 10px;
+  display: inline-block;
+  margin-top: 0;
+}
+
+.btn-remove,
+.btn-remove-day {
+  padding: 6px 12px;
+  background: #ff4444;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.3s ease;
+}
+
+.btn-remove:hover,
+.btn-remove-day:hover {
+  background: #cc0000;
+  transform: scale(1.05);
+}
+
+/* Exercises List */
+.exercises-list {
+  margin: 20px 0;
+  padding: 15px;
+  background: rgba(10, 25, 47, 0.8);
+  border-radius: 6px;
+  border: 1px solid #0f3460;
+}
+
+.exercises-list h5 {
+  color: #00d4ff;
+  margin-bottom: 12px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.exercise-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: rgba(15, 52, 96, 0.4);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  border-left: 3px solid #00d4ff;
+  color: #e0e0e0;
+}
+
+.exercise-item span {
+  font-size: 14px;
+}
+
+.exercise-item .details {
+  color: #00d4ff;
+  font-weight: 500;
+  font-size: 12px;
+  margin: 0 10px;
+}
+
+/* Days Preview */
+.days-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 15px;
+}
+
+.day-card {
+  background: rgba(10, 25, 47, 0.6);
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  padding: 15px;
+  transition: all 0.3s ease;
+}
+
+.day-card:hover {
+  border-color: #00d4ff;
+  box-shadow: 0 4px 15px rgba(0, 212, 255, 0.2);
+}
+
+.day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #0f3460;
+}
+
+.day-header h4 {
+  margin: 0;
+  color: #00d4ff;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-header h4::before {
+  content: '📅';
+}
+
+.exercises-preview {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.exercises-preview li {
+  padding: 10px;
+  background: rgba(15, 52, 96, 0.3);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  color: #e0e0e0;
+  font-size: 13px;
+  border-left: 3px solid #00d4ff;
+}
+
+.exercises-preview li:last-child {
+  margin-bottom: 0;
+}
+
+/* Submit Button */
+.btn-submit {
+  width: 100%;
+  padding: 15px;
+  font-size: 16px;
+  margin-top: 30px;
+}
+
+.btn-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+}
+
+.btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.submit-help {
+  margin-top: 10px;
+  color: #9ab3c6;
+  font-size: 13px;
+}
+
+/* Alerts */
+.alert {
+  padding: 15px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.alert-error {
+  background: rgba(255, 68, 68, 0.1);
+  border: 1px solid #ff4444;
+  color: #ff8888;
+}
+
+.alert-success {
+  background: rgba(68, 255, 100, 0.1);
+  border: 1px solid #44ff64;
+  color: #88ff99;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .trainer-workout-form {
+    padding: 20px;
+  }
+
+  .form-section {
+    padding: 15px;
+  }
+
+  .days-selector {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  }
+
+  .days-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .exercise-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .btn-add-day {
+    margin-left: 0;
+    margin-top: 15px;
+    width: 100%;
+  }
+}
