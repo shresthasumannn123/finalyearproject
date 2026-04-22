@@ -598,58 +598,124 @@
 }
 
 .trainer-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 0 12px 0;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #0088cc rgba(255, 255, 255, 0.05);
+  width: 100%;
+}
+
+.trainer-cards::-webkit-scrollbar {
+  height: 10px;
+}
+
+.trainer-cards::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  margin: 0 10px;
+}
+
+.trainer-cards::-webkit-scrollbar-thumb {
+  background: #0088cc;
+  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.05);
+}
+
+.trainer-cards::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
 }
 
 .trainer-card {
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px;
+  border: 2px solid #0088cc;
+  border-radius: 16px;
+  padding: 20px;
   display: flex;
-  gap: 16px;
+  flex-direction: column;
   align-items: center;
-  transition: all 0.25s;
+  gap: 14px;
+  text-align: center;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 calc(33.33% - 14px);
+  min-width: calc(33.33% - 14px);
+}
+}
+
+.trainer-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0088cc, #c8ff00);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
 .trainer-card:hover {
   border-color: var(--accent);
-  box-shadow: 0 18px 40px rgba(200, 255, 0, 0.18);
-  transform: translateY(-3px);
+  box-shadow: 0 8px 32px rgba(0, 136, 204, 0.25);
+  transform: translateY(-5px);
+}
+
+.trainer-card:hover::before {
+  opacity: 1;
 }
 
 .trainer-img {
-  width: 90px;
-  height: 90px;
-  border-radius: 999px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--accent);
+  border: 3px solid var(--accent);
+  background: rgba(200, 255, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: var(--accent);
+  font-weight: 700;
   flex-shrink: 0;
 }
 
 .trainer-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
 }
 
 .trainer-name {
   font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
+  letter-spacing: 0.3px;
+  word-break: break-word;
 }
 
 .trainer-specialization {
-  font-size: 13px;
-  color: var(--text-secondary);
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.4;
 }
 
 .trainer-email {
-  font-size: 12px;
-  color: var(--text-muted);
-  word-break: break-all;
+  font-size: 11px;
+  color: var(--text-secondary);
+  word-break: break-word;
+  margin-top: 2px;
 }
 
 /* ─── Products Section ────────────────────────────── */

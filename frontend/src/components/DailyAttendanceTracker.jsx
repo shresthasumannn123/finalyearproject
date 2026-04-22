@@ -40,7 +40,7 @@ export function DailyAttendanceTracker() {
   const calculateStats = (data) => {
     if (!Array.isArray(data)) return
 
-    const today = new Date().toLocaleDateString()
+    const today = formatDateKey(new Date())
     const thisMonth = new Date()
     const thisMonthStart = new Date(thisMonth.getFullYear(), thisMonth.getMonth(), 1)
     const thisMonthEnd = new Date(thisMonth.getFullYear(), thisMonth.getMonth() + 1, 0)
@@ -59,9 +59,7 @@ export function DailyAttendanceTracker() {
       ? ((thisMonthPresent / thisMonthRecords.length) * 100).toFixed(1)
       : 0
 
-    const todayRecord = data.find(a => 
-      new Date(a.attendance_date).toLocaleDateString() === today
-    )
+    const todayRecord = data.find(a => formatDateKey(a.attendance_date) === today)
 
     setStats({
       totalPresent: present,
@@ -78,18 +76,27 @@ export function DailyAttendanceTracker() {
     return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
   }
 
+  const formatDateKey = (value) => {
+    const date = value instanceof Date ? value : new Date(value)
+    const year = date.getFullYear()
+    const month = `${date.getMonth() + 1}`.padStart(2, '0')
+    const day = `${date.getDate()}`.padStart(2, '0')
+
+    return `${year}-${month}-${day}`
+  }
+
   const getFirstDayOfMonth = (date) => {
     return new Date(date.getFullYear(), date.getMonth(), 1).getDay()
   }
 
   const getAttendanceForDate = (day) => {
-    const dateStr = new Date(
+    const dateStr = formatDateKey(new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth(),
       day
-    ).toISOString().split('T')[0]
+    ))
 
-    return attendance.find(a => a.attendance_date === dateStr)
+    return attendance.find(a => formatDateKey(a.attendance_date) === dateStr)
   }
 
   const getStatusColor = (status) => {
@@ -141,7 +148,7 @@ export function DailyAttendanceTracker() {
           title={record ? `${record.status.toUpperCase()} at ${record.check_in_time || 'N/A'}` : 'No record'}
         >
           <div className="day-number">{day}</div>
-          <div className="day-status">{getStatusLabel(record?.status)}</div>
+          <div className={`day-status signal-${record?.status || 'unmarked'}`}>{getStatusLabel(record?.status)}</div>
         </div>
       )
     }

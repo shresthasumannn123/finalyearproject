@@ -15,6 +15,60 @@ export function MemberDailyWorkout() {
     fetchTodayWorkout()
   }, [])
 
+  const normalizeWorkoutPayload = (payload) => {
+    if (!payload || typeof payload !== 'object') return null
+
+    const workoutRoot = payload.workout || payload.data?.workout || payload.data || null
+    if (!workoutRoot) return null
+
+    const trainerData = payload.trainer || payload.data?.trainer || workoutRoot.trainer || null
+    const trainerNameParts = (trainerData?.name || '').split(' ')
+
+    return {
+      day_name: workoutRoot.day_name || payload.day || payload.data?.day || '',
+      exercises: (workoutRoot.exercises || []).map((exercise) => ({
+        ...exercise,
+        exercise_name: exercise.exercise_name || exercise.name || 'Exercise',
+      })),
+      trainer: trainerData
+        ? {
+            first_name: trainerData.first_name || trainerNameParts[0] || '',
+            last_name: trainerData.last_name || trainerNameParts.slice(1).join(' ') || '',
+            specialization: trainerData.specialization || '',
+            photo_url: trainerData.photo_url || null,
+          }
+        : null,
+    }
+  }
+
+  const normalizeSummaryPayload = (payload, normalizedWorkout) => {
+    if (!payload || typeof payload !== 'object') return null
+
+    const completions = payload.completions || payload.data?.completions || []
+    const completedExercises = completions
+      .filter((item) => item.status === 'completed')
+      .map((item) => item.exercise_id)
+
+    const totalExercises = payload.total_exercises
+      ?? payload.exercises_total
+      ?? payload.data?.total_exercises
+      ?? normalizedWorkout?.exercises?.length
+      ?? 0
+
+    const completedCount = payload.completed_count
+      ?? payload.exercises_logged
+      ?? payload.data?.completed_count
+      ?? completedExercises.length
+
+    return {
+      ...payload,
+      completions,
+      total_exercises: Number(totalExercises) || 0,
+      completed_count: Number(completedCount) || 0,
+      completed_exercises: payload.completed_exercises || payload.data?.completed_exercises || completedExercises,
+    }
+  }
+
   const fetchTodayWorkout = async () => {
     setLoading(true)
     setError('')
@@ -27,7 +81,7 @@ export function MemberDailyWorkout() {
       })
       if (planRes.ok) {
         const planData = await planRes.json()
-        setWorkoutPlan(planData.data)
+        setWorkoutPlan(planData.plan || planData.data || null)
       }
 
       // Fetch today's workout
@@ -36,18 +90,22 @@ export function MemberDailyWorkout() {
       })
       if (todayRes.ok) {
         const todayData = await todayRes.json()
-        setTodayWorkout(todayData.data)
+        const normalizedWorkout = normalizeWorkoutPayload(todayData)
+        setTodayWorkout(normalizedWorkout)
+
+        // Fetch today's summary
+        const summaryRes = await fetch('http://localhost:8000/api/member/workout/today/summary', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        if (summaryRes.ok) {
+          const summaryData = await summaryRes.json()
+          setSummary(normalizeSummaryPayload(summaryData, normalizedWorkout))
+        } else {
+          setSummary(null)
+        }
       } else {
         setTodayWorkout(null)
-      }
-
-      // Fetch today's summary
-      const summaryRes = await fetch('http://localhost:8000/api/member/workout/today/summary', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      if (summaryRes.ok) {
-        const summaryData = await summaryRes.json()
-        setSummary(summaryData.data)
+        setSummary(null)
       }
     } catch (err) {
       setError('Failed to load workout')
@@ -175,7 +233,9 @@ export function MemberDailyWorkout() {
                     <div
                       className="progress-fill"
                       style={{
-                        width: `${(summary.completed_count / summary.total_exercises) * 100}%`
+                        width: `${summary.total_exercises > 0
+                          ? (summary.completed_count / summary.total_exercises) * 100
+                          : 0}%`
                       }}
                     ></div>
                   </div>

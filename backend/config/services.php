@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'khalti' => [
+        'base_url' => env('KHALTI_BASE_URL', 'https://dev.khalti.com'),
+        'public_key' => env('KHALTI_PUBLIC_KEY', '9919df8fa05149fd8abbefc5a09033ea'),
+        'secret_key' => env('KHALTI_SECRET_KEY', '3b33f83b26c6402186032d8f0362503a'),
+    ],
+
 ];

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { getStorageUrl } from '../config/api'
 import '../styles/AdminDashboard.css'
 
 const API = 'http://localhost:8000/api'
@@ -67,6 +68,30 @@ export default function AdminDashboard() {
   const [formData, setFormData] = useState({})
   const [profileForm, setProfileForm] = useState({ first_name: '', last_name: '', email: '', phone: '', address: '' })
   const [profileSaving, setProfileSaving] = useState(false)
+  const [attendanceFilterDate, setAttendanceFilterDate] = useState('')
+  const [trainerFilterId, setTrainerFilterId] = useState('')
+  const [trainerWorkoutPlans, setTrainerWorkoutPlans] = useState([])
+  const [trainerProgress, setTrainerProgress] = useState([])
+  const [selectedWorkoutPlan, setSelectedWorkoutPlan] = useState(null)
+  const [selectedProgress, setSelectedProgress] = useState(null)
+
+  const attendanceGroups = attendance.reduce((groups, record) => {
+    const memberId = record.user?.id ?? `unknown-${record.id}`
+    const memberName = [record.user?.first_name, record.user?.last_name].filter(Boolean).join(' ') || 'Unknown Member'
+
+    if (!groups[memberId]) {
+      groups[memberId] = {
+        memberId,
+        memberName,
+        records: [],
+      }
+    }
+
+    groups[memberId].records.push(record)
+    return groups
+  }, {})
+
+  const attendanceGroupList = Object.values(attendanceGroups)
 
   const applyUserProfile = (userData) => {
     if (!userData) return
@@ -91,14 +116,14 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (activeTab === 'members') { fetchMembers(); fetchTrainers() }
-    if (activeTab === 'trainers') fetchTrainers()
+    if (activeTab === 'trainers') { fetchTrainers(); fetchTrainerPerformance() }
     if (activeTab === 'payments') fetchPayments()
     if (activeTab === 'plans') fetchPlans()
     if (activeTab === 'products') fetchProducts()
     if (activeTab === 'attendance') fetchAttendance()
     if (activeTab === 'reports') fetchReports()
     if (activeTab === 'gym-settings') fetchGymSettings()
-  }, [activeTab])
+  }, [activeTab, attendanceFilterDate, trainerFilterId])
 
   // ─── API Calls ──────────────────────────────────────────
   const fetchStats = async () => {
@@ -162,6 +187,31 @@ export default function AdminDashboard() {
     } catch (e) { console.error(e) }
   }
 
+  const fetchTrainerPerformance = async () => {
+    try {
+      const params = new URLSearchParams()
+      if (trainerFilterId) params.set('trainer_id', trainerFilterId)
+      const query = params.toString()
+      const workoutUrl = `${API}/admin/workout-plans${query ? `?${query}` : ''}`
+      const progressUrl = `${API}/admin/progress${query ? `?${query}` : ''}`
+
+      const [workoutRes, progressRes] = await Promise.all([
+        fetch(workoutUrl, { headers: authHeaders() }),
+        fetch(progressUrl, { headers: authHeaders() }),
+      ])
+
+      if (workoutRes.ok) {
+        const data = await workoutRes.json()
+        setTrainerWorkoutPlans(Array.isArray(data) ? data : (data.data || data.workout_plans || []))
+      }
+
+      if (progressRes.ok) {
+        const data = await progressRes.json()
+        setTrainerProgress(Array.isArray(data) ? data : (data.data || data.progress || []))
+      }
+    } catch (e) { console.error(e) }
+  }
+
   const fetchPayments = async () => {
     try {
       const res = await fetch(`${API}/admin/payments`, { headers: authHeaders() })
@@ -185,8 +235,11 @@ export default function AdminDashboard() {
 
   const fetchAttendance = async () => {
     try {
-      const today = new Date().toISOString().split('T')[0]
-      const res = await fetch(`${API}/admin/attendance?date=${today}`, { headers: authHeaders() })
+      const params = new URLSearchParams()
+      if (attendanceFilterDate) params.set('date', attendanceFilterDate)
+      const query = params.toString()
+      const url = `${API}/admin/attendance${query ? `?${query}` : ''}`
+      const res = await fetch(url, { headers: authHeaders() })
       if (res.ok) setAttendance(await res.json())
     } catch (e) { console.error(e) }
   }
@@ -511,11 +564,103 @@ export default function AdminDashboard() {
     } catch (e) { alert('Error recording attendance') }
   }
 
+  const handleUpdateWorkoutPlan = async (e) => {
+    e.preventDefault()
+    if (!editItem) return
+
+    try {
+      const payload = {
+        title: formData.title,
+        status: formData.status,
+        frequency: formData.frequency,
+        is_active: formData.is_active,
+        plan_start_date: formData.plan_start_date,
+        plan_end_date: formData.plan_end_date || null,
+      }
+
+      const res = await fetch(`${API}/admin/workout-plans/${editItem.id}`, {
+        method: 'PUT', headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      })
+
+      if (res.ok) {
+        fetchTrainerPerformance()
+        closeModal()
+        alert('Workout plan updated successfully')
+      } else {
+        const err = await res.json()
+        alert(err.message || 'Error updating workout plan')
+      }
+    } catch (e) { alert('Error updating workout plan') }
+  }
+
+  const handleDeleteWorkoutPlan = async (planId) => {
+    if (!window.confirm('Are you sure you want to delete this workout plan?')) return
+
+    try {
+      const res = await fetch(`${API}/admin/workout-plans/${planId}`, {
+        method: 'DELETE', headers: authHeaders(),
+      })
+
+      if (res.ok) {
+        fetchTrainerPerformance()
+        alert('Workout plan deleted successfully')
+      }
+    } catch (e) { alert('Error deleting workout plan') }
+  }
+
+  const handleUpdateProgress = async (e) => {
+    e.preventDefault()
+    if (!editItem) return
+
+    try {
+      const payload = {
+        trainer_id: formData.trainer_id || null,
+        date: formData.date,
+        weight: formData.weight || null,
+        bmi: formData.bmi || null,
+        body_fat: formData.body_fat || null,
+        notes: formData.notes || null,
+      }
+
+      const res = await fetch(`${API}/admin/progress/${editItem.id}`, {
+        method: 'PUT', headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      })
+
+      if (res.ok) {
+        fetchTrainerPerformance()
+        closeModal()
+        alert('Progress updated successfully')
+      } else {
+        const err = await res.json()
+        alert(err.message || 'Error updating progress')
+      }
+    } catch (e) { alert('Error updating progress') }
+  }
+
+  const handleDeleteProgress = async (progressId) => {
+    if (!window.confirm('Are you sure you want to delete this progress record?')) return
+
+    try {
+      const res = await fetch(`${API}/admin/progress/${progressId}`, {
+        method: 'DELETE', headers: authHeaders(),
+      })
+
+      if (res.ok) {
+        fetchTrainerPerformance()
+        alert('Progress deleted successfully')
+      }
+    } catch (e) { alert('Error deleting progress') }
+  }
+
   // ─── Helpers ─────────────────────────────────────────────
   const closeModal = () => {
     setShowModal(null)
     setEditItem(null)
     setFormData({})
+    setSelectedWorkoutPlan(null)
+    setSelectedProgress(null)
   }
 
   const openEditMember = (member) => {
@@ -552,6 +697,42 @@ export default function AdminDashboard() {
       duration_days: plan.duration_days,
     })
     setShowModal('editPlan')
+  }
+
+  const openWorkoutPlanView = (plan) => {
+    setSelectedWorkoutPlan(plan)
+    setShowModal('viewWorkoutPlan')
+  }
+
+  const openWorkoutPlanEdit = (plan) => {
+    setEditItem(plan)
+    setFormData({
+      title: plan.title || '',
+      status: plan.status || 'pending',
+      frequency: plan.frequency || 'weekly',
+      is_active: plan.is_active ?? true,
+      plan_start_date: plan.plan_start_date ? new Date(plan.plan_start_date).toISOString().split('T')[0] : '',
+      plan_end_date: plan.plan_end_date ? new Date(plan.plan_end_date).toISOString().split('T')[0] : '',
+    })
+    setShowModal('editWorkoutPlan')
+  }
+
+  const openProgressView = (item) => {
+    setSelectedProgress(item)
+    setShowModal('viewProgress')
+  }
+
+  const openProgressEdit = (item) => {
+    setEditItem(item)
+    setFormData({
+      trainer_id: item.trainer?.id || '',
+      date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+      weight: item.weight ?? '',
+      bmi: item.bmi ?? '',
+      body_fat: item.body_fat ?? '',
+      notes: item.notes || '',
+    })
+    setShowModal('editProgress')
   }
 
   const handleLogout = () => {
@@ -759,7 +940,11 @@ export default function AdminDashboard() {
                         }}>Trainer</button>
                         <button className="btn-action btn-assign" onClick={() => {
                           fetchPlans()
-                          setFormData({ user_id: member.id })
+                          const activeMembership = member.memberships?.find(m => m.status === 'active')
+                          setFormData({
+                            user_id: member.id,
+                            membership_plan_id: activeMembership?.plan?.id || ''
+                          })
                           setShowModal('assignMembership')
                         }}>Plan</button>
                         <button className="btn-action btn-delete" onClick={() => handleDeleteMember(member.id)}>Delete</button>
@@ -792,7 +977,7 @@ export default function AdminDashboard() {
                       <td>{trainer.id}</td>
                       <td>
                         {trainer.profile_photo_url ? (
-                          <img src={'/storage/' + trainer.profile_photo_url} alt={`${trainer.first_name} ${trainer.last_name}`} style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: '50%' }} />
+                          <img src={getStorageUrl(trainer.profile_photo_url)} alt={`${trainer.first_name} ${trainer.last_name}`} style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: '50%' }} />
                         ) : (
                           <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#ddd', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>
                             N/A
@@ -813,6 +998,91 @@ export default function AdminDashboard() {
                   )}
                 </tbody>
               </table>
+
+              <section className="trainer-performance-panel">
+                <div className="trainer-performance-header">
+                  <h3>Trainer Workouts & Progress</h3>
+                  <div className="trainer-performance-filter">
+                    <label htmlFor="trainer-performance-filter">Trainer</label>
+                    <select
+                      id="trainer-performance-filter"
+                      value={trainerFilterId}
+                      onChange={(e) => setTrainerFilterId(e.target.value)}
+                    >
+                      <option value="">All Trainers</option>
+                      {trainers.map((trainer) => (
+                        <option key={trainer.id} value={trainer.id}>
+                          {trainer.first_name} {trainer.last_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="trainer-performance-grid">
+                  <div className="trainer-performance-card">
+                    <h4>Workout Plans</h4>
+                    <p>{trainerWorkoutPlans.length} total</p>
+                    <div className="attendance-scroll-panel">
+                      <table className="data-table attendance-mini-table">
+                        <thead>
+                          <tr>
+                            <th>Title</th><th>Trainer</th><th>Member</th><th>Status</th><th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trainerWorkoutPlans.length > 0 ? trainerWorkoutPlans.map((plan) => (
+                            <tr key={plan.id}>
+                              <td>{plan.title}</td>
+                              <td>{plan.trainer ? `${plan.trainer.first_name} ${plan.trainer.last_name}` : 'N/A'}</td>
+                              <td>{plan.member ? `${plan.member.first_name} ${plan.member.last_name}` : 'N/A'}</td>
+                              <td><span className={`status-badge ${plan.status}`}>{plan.status}</span></td>
+                              <td>
+                                <button className="btn-action btn-edit" onClick={() => openWorkoutPlanView(plan)}>View</button>
+                                <button className="btn-action btn-edit" onClick={() => openWorkoutPlanEdit(plan)}>Edit</button>
+                                <button className="btn-action btn-delete" onClick={() => handleDeleteWorkoutPlan(plan.id)}>Delete</button>
+                              </td>
+                            </tr>
+                          )) : (
+                            <tr><td colSpan="5" className="text-center">No workout plans found</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="trainer-performance-card">
+                    <h4>Progress Logs</h4>
+                    <p>{trainerProgress.length} total</p>
+                    <div className="attendance-scroll-panel">
+                      <table className="data-table attendance-mini-table">
+                        <thead>
+                          <tr>
+                            <th>Date</th><th>Trainer</th><th>Member</th><th>Weight</th><th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {trainerProgress.length > 0 ? trainerProgress.map((item) => (
+                            <tr key={item.id}>
+                              <td>{new Date(item.date).toLocaleDateString()}</td>
+                              <td>{item.trainer ? `${item.trainer.first_name} ${item.trainer.last_name}` : 'N/A'}</td>
+                              <td>{item.member ? `${item.member.first_name} ${item.member.last_name}` : 'N/A'}</td>
+                              <td>{item.weight ? `${item.weight} kg` : '-'}</td>
+                              <td>
+                                <button className="btn-action btn-edit" onClick={() => openProgressView(item)}>View</button>
+                                <button className="btn-action btn-edit" onClick={() => openProgressEdit(item)}>Edit</button>
+                                <button className="btn-action btn-delete" onClick={() => handleDeleteProgress(item.id)}>Delete</button>
+                              </td>
+                            </tr>
+                          )) : (
+                            <tr><td colSpan="5" className="text-center">No progress logs found</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
           )}
 
@@ -887,32 +1157,67 @@ export default function AdminDashboard() {
             <div className="tab-content">
               <div className="tab-header">
                 <h2>Attendance Management</h2>
-                <button className="btn-primary" onClick={() => {
-                  fetchMembers()
-                  setFormData({ attendance_date: new Date().toISOString().split('T')[0], status: 'present' })
-                  setShowModal('markAttendance')
-                }}>+ Mark Attendance</button>
+                <div className="attendance-header-actions">
+                  <div className="attendance-filter-controls">
+                    <label htmlFor="attendance-date-filter">Calendar</label>
+                    <input
+                      id="attendance-date-filter"
+                      type="date"
+                      value={attendanceFilterDate}
+                      onChange={(e) => setAttendanceFilterDate(e.target.value)}
+                    />
+                    {attendanceFilterDate && (
+                      <button
+                        className="btn-filter-clear"
+                        type="button"
+                        onClick={() => setAttendanceFilterDate('')}
+                      >
+                        Show All
+                      </button>
+                    )}
+                  </div>
+                  <button className="btn-primary" onClick={() => {
+                    fetchMembers()
+                    setFormData({ attendance_date: new Date().toISOString().split('T')[0], status: 'present' })
+                    setShowModal('markAttendance')
+                  }}>+ Mark Attendance</button>
+                </div>
               </div>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Date</th><th>Member</th><th>Check-in</th><th>Check-out</th><th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendance.length > 0 ? attendance.map(record => (
-                    <tr key={record.id}>
-                      <td>{new Date(record.attendance_date).toLocaleDateString()}</td>
-                      <td>{record.user?.first_name} {record.user?.last_name}</td>
-                      <td>{record.check_in_time || '-'}</td>
-                      <td>{record.check_out_time || '-'}</td>
-                      <td><span className={`status-badge ${record.status}`}>{record.status}</span></td>
-                    </tr>
-                  )) : (
-                    <tr><td colSpan="5" className="text-center">No attendance records for today</td></tr>
-                  )}
-                </tbody>
-              </table>
+              {attendanceGroupList.length > 0 ? (
+                <div className="attendance-groups-grid">
+                  {attendanceGroupList.map(group => (
+                    <section key={group.memberId} className="attendance-member-card">
+                      <div className="attendance-member-header">
+                        <div>
+                          <h3>{group.memberName}</h3>
+                          <p>{group.records.length} attendance record{group.records.length === 1 ? '' : 's'}</p>
+                        </div>
+                      </div>
+                      <div className="attendance-scroll-panel">
+                        <table className="data-table attendance-mini-table">
+                          <thead>
+                            <tr>
+                              <th>Date</th><th>Check-in</th><th>Check-out</th><th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {group.records.map(record => (
+                              <tr key={record.id}>
+                                <td>{new Date(record.attendance_date).toLocaleDateString()}</td>
+                                <td>{record.check_in_time || '-'}</td>
+                                <td>{record.check_out_time || '-'}</td>
+                                <td><span className={`status-badge ${record.status}`}>{record.status}</span></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <div className="no-data"><p>No attendance records found.</p></div>
+              )}
             </div>
           )}
 
@@ -934,7 +1239,8 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.length > 0 ? payments.map(payment => (
+                  {(payments || []).filter(p => (p.status || '').toLowerCase() === 'completed').length > 0 ? (
+                    (payments || []).filter(p => (p.status || '').toLowerCase() === 'completed').map(payment => (
                     <tr key={payment.id}>
                       <td>{payment.id}</td>
                       <td>{payment.user?.first_name} {payment.user?.last_name}</td>
@@ -944,8 +1250,9 @@ export default function AdminDashboard() {
                       <td><span className={`status-badge ${payment.status}`}>{payment.status}</span></td>
                       <td>{new Date(payment.payment_date).toLocaleDateString()}</td>
                     </tr>
-                  )) : (
-                    <tr><td colSpan="7" className="text-center">No payments found</td></tr>
+                  ))
+                  ) : (
+                    <tr><td colSpan="7" className="text-center">No completed payments found</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1109,7 +1416,7 @@ export default function AdminDashboard() {
                         {gymSettings.gym_photos.map((photo, idx) => (
                           <div key={idx} style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden', backgroundColor: 'var(--bg-card)' }}>
                             <img
-                              src={'/storage/' + photo}
+                              src={getStorageUrl(photo)}
                               alt={`Gym Photo ${idx + 1}`}
                               style={{ width: '100%', height: '150px', objectFit: 'cover' }}
                               onError={(e) => { e.target.style.display = 'none' }}
@@ -1431,6 +1738,11 @@ export default function AdminDashboard() {
       {showModal === 'assignMembership' && (
         <Modal title="Assign Membership Plan" onClose={closeModal}>
           <form onSubmit={handleAssignMembership}>
+            {formData.membership_plan_id && (
+              <div className="form-group info-box">
+                <strong>Current Plan:</strong> {plans.find(p => p.id === parseInt(formData.membership_plan_id))?.name || 'N/A'}
+              </div>
+            )}
             <div className="form-group">
               <label>Select Plan *</label>
               <select required value={formData.membership_plan_id || ''} onChange={e => handleInput('membership_plan_id', e.target.value)}>
@@ -1485,7 +1797,7 @@ export default function AdminDashboard() {
                 <option value="card">Card</option>
                 <option value="bank_transfer">Bank Transfer</option>
                 <option value="upi">UPI</option>
-                <option value="esewa">eSewa</option>
+                <option value="khalti">Khalti</option>
               </select>
             </div>
             <div className="form-group">
@@ -1540,6 +1852,138 @@ export default function AdminDashboard() {
               </select>
             </div>
             <button type="submit" className="btn-primary btn-full">Assign Trainer</button>
+          </form>
+        </Modal>
+      )}
+
+      {/* View Workout Plan Modal */}
+      {showModal === 'viewWorkoutPlan' && selectedWorkoutPlan && (
+        <Modal title="Workout Plan Details" onClose={closeModal}>
+          <div className="form-group info-box">
+            <strong>{selectedWorkoutPlan.title}</strong>
+            <div>Status: {selectedWorkoutPlan.status}</div>
+            <div>Frequency: {selectedWorkoutPlan.frequency || 'N/A'}</div>
+            <div>Trainer: {selectedWorkoutPlan.trainer ? `${selectedWorkoutPlan.trainer.first_name} ${selectedWorkoutPlan.trainer.last_name}` : 'N/A'}</div>
+            <div>Member: {selectedWorkoutPlan.member ? `${selectedWorkoutPlan.member.first_name} ${selectedWorkoutPlan.member.last_name}` : 'N/A'}</div>
+          </div>
+          <div className="attendance-scroll-panel">
+            <table className="data-table attendance-mini-table">
+              <thead>
+                <tr>
+                  <th>Day</th><th>Exercise</th><th>Sets</th><th>Reps</th><th>Weight</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(selectedWorkoutPlan.days || []).flatMap((day) =>
+                  (day.exercises || []).map((exercise) => (
+                    <tr key={`${day.id}-${exercise.id}`}>
+                      <td>{day.day_name}</td>
+                      <td>{exercise.exercise_name}</td>
+                      <td>{exercise.sets}</td>
+                      <td>{exercise.reps}</td>
+                      <td>{exercise.weight_kg ?? '-'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      )}
+
+      {/* Edit Workout Plan Modal */}
+      {showModal === 'editWorkoutPlan' && (
+        <Modal title="Edit Workout Plan" onClose={closeModal}>
+          <form onSubmit={handleUpdateWorkoutPlan}>
+            <div className="form-group">
+              <label>Title</label>
+              <input type="text" value={formData.title || ''} onChange={e => handleInput('title', e.target.value)} required />
+            </div>
+            <div className="form-group">
+              <label>Status</label>
+              <select value={formData.status || 'pending'} onChange={e => handleInput('status', e.target.value)}>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+                <option value="skipped">Skipped</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Frequency</label>
+              <select value={formData.frequency || 'weekly'} onChange={e => handleInput('frequency', e.target.value)}>
+                <option value="once">Once</option>
+                <option value="weekly">Weekly</option>
+                <option value="daily">Daily</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Start Date</label>
+              <input type="date" value={formData.plan_start_date || ''} onChange={e => handleInput('plan_start_date', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>End Date</label>
+              <input type="date" value={formData.plan_end_date || ''} onChange={e => handleInput('plan_end_date', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Active</label>
+              <select value={formData.is_active ? 'true' : 'false'} onChange={e => handleInput('is_active', e.target.value === 'true')}>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            </div>
+            <button type="submit" className="btn-primary btn-full">Update Workout Plan</button>
+          </form>
+        </Modal>
+      )}
+
+      {/* View Progress Modal */}
+      {showModal === 'viewProgress' && selectedProgress && (
+        <Modal title="Progress Details" onClose={closeModal}>
+          <div className="form-group info-box">
+            <div>Date: {new Date(selectedProgress.date).toLocaleDateString()}</div>
+            <div>Member: {selectedProgress.member ? `${selectedProgress.member.first_name} ${selectedProgress.member.last_name}` : 'N/A'}</div>
+            <div>Trainer: {selectedProgress.trainer ? `${selectedProgress.trainer.first_name} ${selectedProgress.trainer.last_name}` : 'N/A'}</div>
+            <div>Weight: {selectedProgress.weight ?? '-'}</div>
+            <div>BMI: {selectedProgress.bmi ?? '-'}</div>
+            <div>Body Fat: {selectedProgress.body_fat ?? '-'}</div>
+            <div>Notes: {selectedProgress.notes || '-'}</div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Edit Progress Modal */}
+      {showModal === 'editProgress' && (
+        <Modal title="Edit Progress" onClose={closeModal}>
+          <form onSubmit={handleUpdateProgress}>
+            <div className="form-group">
+              <label>Date</label>
+              <input type="date" value={formData.date || ''} onChange={e => handleInput('date', e.target.value)} required />
+            </div>
+            <div className="form-group">
+              <label>Trainer</label>
+              <select value={formData.trainer_id || ''} onChange={e => handleInput('trainer_id', e.target.value)}>
+                <option value="">None</option>
+                {trainers.map(t => (
+                  <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Weight (kg)</label>
+              <input type="number" step="0.01" min="0" value={formData.weight || ''} onChange={e => handleInput('weight', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>BMI</label>
+              <input type="number" step="0.01" min="0" value={formData.bmi || ''} onChange={e => handleInput('bmi', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Body Fat (%)</label>
+              <input type="number" step="0.01" min="0" value={formData.body_fat || ''} onChange={e => handleInput('body_fat', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Notes</label>
+              <textarea value={formData.notes || ''} onChange={e => handleInput('notes', e.target.value)} />
+            </div>
+            <button type="submit" className="btn-primary btn-full">Update Progress</button>
           </form>
         </Modal>
       )}

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { getStorageUrl } from '../config/api';
 import '../styles/Home.css';
 
 const API = 'http://localhost:8000/api'
@@ -58,7 +59,7 @@ export default function Home() {
           // Remove duplicates
           const uniquePhotos = [...new Set(photos)]
           if (uniquePhotos.length > 0) {
-            setGymPhotos(uniquePhotos.map(photo => '/storage/' + photo))
+            setGymPhotos(uniquePhotos.map(getStorageUrl))
           }
         }
       })
@@ -140,7 +141,7 @@ export default function Home() {
           <h2 className="hero-title">ELEVATE YOUR<br />FITNESS JOURNEY</h2>
           <p className="hero-subtitle">
             Complete gym management, membership tracking, attendance monitoring,
-            and seamless eSewa payments — all in one powerful platform.
+            and seamless Khalti payments — all in one powerful platform.
           </p>
           <div className="hero-buttons">
             <Link to="/register" className="btn-accent">START NOW</Link>
@@ -226,7 +227,7 @@ export default function Home() {
                     {visibleTrainers.map(trainer => (
                       <div key={trainer.id} className="trainer-card">
                         <img
-                          src={trainer.profile_photo_url ? '/storage/' + trainer.profile_photo_url : placeholderTrainerImage}
+                          src={trainer.profile_photo_url ? getStorageUrl(trainer.profile_photo_url) : placeholderTrainerImage}
                           alt={`${trainer.first_name} ${trainer.last_name}`}
                           className="trainer-img"
                           onError={(e) => { e.currentTarget.src = placeholderTrainerImage }}

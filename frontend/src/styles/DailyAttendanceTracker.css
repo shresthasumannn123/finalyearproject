@@ -237,30 +237,50 @@
 }
 
 .day-status {
-  font-size: 20px;
-  margin-top: 4px;
-  font-weight: bold;
+  font-size: 18px;
+  margin-top: 8px;
+  font-weight: 700;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .calendar-day.status-present .day-status {
   color: #4caf50;
+  border-color: rgba(76, 175, 80, 0.45);
+  background: rgba(76, 175, 80, 0.12);
 }
 
 .calendar-day.status-absent .day-status {
   color: #ff4757;
+  border-color: rgba(255, 71, 87, 0.45);
+  background: rgba(255, 71, 87, 0.12);
 }
 
 .calendar-day.status-late .day-status {
   color: #ffc107;
+  border-color: rgba(255, 193, 7, 0.45);
+  background: rgba(255, 193, 7, 0.12);
+}
+
+.calendar-day.status-unmarked .day-status {
+  color: var(--text-muted);
+  border-color: var(--border);
+  background: transparent;
 }
 
 /* Legend */
 .legend {
   display: flex;
-  gap: 24px;
+  gap: 14px;
   justify-content: center;
   flex-wrap: wrap;
-  padding: 20px;
+  padding: 18px 20px;
   background: var(--bg-secondary);
   border-radius: 8px;
   margin-bottom: 40px;
@@ -270,12 +290,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.01);
 }
 
 .legend-color {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -310,7 +334,7 @@
 .legend-item span {
   font-size: 13px;
   color: var(--text-secondary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Recent Attendance */

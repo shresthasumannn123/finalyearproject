@@ -6,8 +6,7 @@ import Home from './pages/Home'
 import AdminDashboard from './pages/AdminDashboard'
 import MemberDashboard from './pages/MemberDashboard'
 import TrainerDashboard from './pages/TrainerDashboard'
-import EsewaSuccess from './pages/EsewaSuccess'
-import EsewaFailure from './pages/EsewaFailure'
+import KhaltiSuccess from './pages/KhaltiSuccess'
 import './App.css'
 import './styles/AdminDashboard.css'
 import './styles/MemberDashboard.css'
@@ -39,15 +38,14 @@ function AppRoutes() {
       <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Login />} />
       <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Register />} />
       <Route path="/dashboard" element={getDashboard()} />
-      <Route path="/esewa/success" element={<EsewaSuccess />} />
-      <Route path="/esewa/failure" element={<EsewaFailure />} />
+      <Route path="/khalti/success" element={<KhaltiSuccess />} />
     </Routes>
   )
 }
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AppRoutes />
     </BrowserRouter>
   )

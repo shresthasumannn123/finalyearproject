@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\UserMembership;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +11,8 @@ class MembershipRequired
 {
     /**
      * Handle an incoming request.
-     * Ensures user has an active membership.
+     * Ensures user has an active membership for write operations.
+     * Read operations (GET) are allowed without membership.
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -22,15 +24,19 @@ class MembershipRequired
             ], 401);
         }
 
-        // Only members need to check membership status
+        // Only members need to check membership status for certain operations
         if ($user->role === 'member') {
-            $activeMembership = $user->memberships()
-                ->where('status', 'active')
-                ->first();
+            // Allow GET requests without membership (viewing data)
+            if ($request->isMethod('GET')) {
+                return $next($request);
+            }
 
-            if (!$activeMembership || !$activeMembership->isActive()) {
+            // For POST/PUT/DELETE operations, require active membership
+            $activeMembership = UserMembership::getActiveForUser($user->id);
+
+            if (!$activeMembership) {
                 return response()->json([
-                    'message' => 'Membership expired or not found. Please purchase a membership to continue.',
+                    'message' => 'Active membership required to perform this action. Please purchase a membership to continue.',
                     'error' => 'NO_ACTIVE_MEMBERSHIP'
                 ], 403);
             }

@@ -177,9 +177,9 @@ class TrainerController extends Controller
     public function getWorkoutPlans(Request $request)
     {
         $trainer = $request->user();
-        $plans = WorkoutPlan::with('member')
+        $plans = WorkoutPlan::with(['member', 'days.exercises'])
             ->where('trainer_id', $trainer->id)
-            ->latest('schedule_date')
+            ->latest('plan_start_date')
             ->get();
 
         return response()->json($plans);
@@ -271,13 +271,20 @@ class TrainerController extends Controller
 
         $validated = $request->validate([
             'title' => 'sometimes|string|max:255',
-            'workout_details' => 'sometimes|string',
-            'schedule_date' => 'sometimes|date',
             'status' => 'sometimes|in:pending,completed,skipped',
+            'frequency' => 'sometimes|in:once,weekly,daily',
+            'plan_start_date' => 'sometimes|date',
+            'plan_end_date' => 'sometimes|nullable|date',
+            'is_active' => 'sometimes|boolean',
+            'active_days' => 'sometimes|array|min:1',
+            'active_days.*' => 'string',
         ]);
 
         $plan->update($validated);
-        return response()->json(['message' => 'Workout plan updated', 'workout_plan' => $plan]);
+        return response()->json([
+            'message' => 'Workout plan updated',
+            'workout_plan' => $plan->fresh()->load(['member', 'days.exercises']),
+        ]);
     }
 
     public function deleteWorkoutPlan($id)

@@ -290,6 +290,211 @@
   color: var(--danger);
 }
 
+/* ─── Attendance Groups ─────────────────────────── */
+.attendance-groups-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 0 12px 0;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #0088cc rgba(255, 255, 255, 0.05);
+  width: 100%;
+}
+
+.attendance-groups-grid::-webkit-scrollbar {
+  height: 10px;
+}
+
+.attendance-groups-grid::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  margin: 0 10px;
+}
+
+.attendance-groups-grid::-webkit-scrollbar-thumb {
+  background: #0088cc;
+  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.05);
+}
+
+.attendance-groups-grid::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+.attendance-member-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  padding: 20px;
+  flex: 0 0 calc(50% - 10px);
+  min-width: calc(50% - 10px);
+}
+
+.attendance-member-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.attendance-member-header h3 {
+  margin: 0 0 4px 0;
+  color: var(--text-primary);
+  font-size: 20px;
+}
+
+.attendance-member-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.attendance-scroll-panel {
+  max-height: 340px;
+  overflow-y: scroll;
+  overflow-x: scroll;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.01);
+  border-radius: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #0088cc rgba(255, 255, 255, 0.05);
+}
+
+/* Chrome/Edge/Safari Scrollbar */
+.attendance-scroll-panel::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.attendance-scroll-panel::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.attendance-scroll-panel::-webkit-scrollbar-thumb {
+  background: #0088cc;
+  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.05);
+}
+
+.attendance-scroll-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.attendance-scroll-panel::-webkit-scrollbar-corner {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.attendance-mini-table {
+  margin-top: 0;
+  border: none;
+  width: 100%;
+  min-width: max-content;
+  border-collapse: collapse;
+}
+
+.attendance-mini-table thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg-primary);
+  z-index: 10;
+}
+
+.attendance-mini-table th,
+.attendance-mini-table td {
+  padding: 12px 14px;
+  white-space: nowrap;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.attendance-mini-table th {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  background: rgba(0, 136, 204, 0.05);
+}
+
+.attendance-mini-table td {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ─── Trainer Workouts/Progress ─────────────────── */
+.trainer-performance-panel {
+  margin-top: 22px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 18px;
+}
+
+.trainer-performance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.trainer-performance-header h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+}
+
+.trainer-performance-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trainer-performance-filter label {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.trainer-performance-filter select {
+  min-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.trainer-performance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.trainer-performance-card {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.01);
+  padding: 14px;
+}
+
+.trainer-performance-card h4 {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.trainer-performance-card p {
+  margin: 4px 0 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 /* ─── Action Buttons ─────────────────────────────── */
 .btn-action {
   padding: 6px 12px;
@@ -442,6 +647,69 @@
   margin: 0;
 }
 
+.attendance-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.attendance-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.attendance-filter-controls label {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.attendance-filter-controls input[type='date'] {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 6px 10px;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+.attendance-filter-controls input[type='date']:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.attendance-filter-controls input[type='date']::-webkit-calendar-picker-indicator,
+.modal-body .form-group input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0) brightness(0.2) contrast(2);
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  padding: 3px;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.btn-filter-clear {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+
+.btn-filter-clear:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* ─── Modal Styles ───────────────────────────────── */
 .modal-overlay {
   position: fixed;
@@ -544,6 +812,22 @@
 .modal-body .form-group textarea {
   min-height: 80px;
   resize: vertical;
+}
+
+.modal-body .form-group.info-box {
+  background: rgba(200, 255, 0, 0.08);
+  border: 1px solid rgba(200, 255, 0, 0.3);
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.modal-body .form-group.info-box strong {
+  color: var(--accent);
+  display: block;
+  margin-bottom: 4px;
 }
 
 .btn-full {
@@ -673,6 +957,32 @@
     flex-direction: column;
     gap: 10px;
     align-items: flex-start;
+  }
+
+  .attendance-header-actions {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .attendance-filter-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .trainer-performance-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .trainer-performance-filter {
+    width: 100%;
+  }
+
+  .trainer-performance-filter select {
+    width: 100%;
+    min-width: 0;
   }
 
   .report-card.wide {

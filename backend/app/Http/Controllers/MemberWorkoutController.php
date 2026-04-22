@@ -191,14 +191,23 @@ class MemberWorkoutController extends Controller
             ->get();
 
         $todayWorkout = $this->getTodayWorkout($request);
-        $workoutData = json_decode($todayWorkout->getContent(), true)['data'] ?? [];
+        $workoutPayload = json_decode($todayWorkout->getContent(), true) ?? [];
+        $workoutData = $workoutPayload['workout'] ?? null;
+        $exerciseList = is_array($workoutData['exercises'] ?? null) ? $workoutData['exercises'] : [];
+        $completedExerciseIds = $completion
+            ->where('status', 'completed')
+            ->pluck('exercise_id')
+            ->values();
 
         return response()->json([
             'date' => $today,
             'exercises_logged' => $completion->count(),
-            'exercises_total' => $workoutData['workout']['exercises'] ?? 0,
+            'exercises_total' => count($exerciseList),
+            'completed_count' => $completedExerciseIds->count(),
+            'total_exercises' => count($exerciseList),
+            'completed_exercises' => $completedExerciseIds,
             'completions' => $completion,
-            'workout' => $workoutData['workout'] ?? null,
+            'workout' => $workoutData,
         ], 200);
     }
 }

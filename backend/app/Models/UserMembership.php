@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class UserMembership extends Model
 {
@@ -47,17 +48,58 @@ class UserMembership extends Model
             return false;
         }
 
-        // Check if end date hasn't passed
-        if ($this->end_date && \Carbon\Carbon::parse($this->end_date)->isPast()) {
+        // Membership remains valid through the full end date.
+        if ($this->end_date && Carbon::parse($this->end_date)->endOfDay()->lt(now())) {
             return false;
         }
 
-        // Check if sessions are available
-        if ($this->sessions_used >= $this->total_sessions) {
+        // Check if sessions are available when session-based plans are configured.
+        if ($this->total_sessions !== null && $this->sessions_used >= $this->total_sessions) {
             return false;
         }
 
         return true;
+    }
+
+    public function refreshStatus(): self
+    {
+        if ($this->status === 'active' && !$this->isActive()) {
+            $this->status = 'expired';
+            $this->save();
+        }
+
+        return $this;
+    }
+
+    public static function getCurrentForUser(int $userId): ?self
+    {
+        /** @var self|null $membership */
+        $membership = self::with('plan')
+            ->where('user_id', $userId)
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->first();
+
+        return $membership?->refreshStatus();
+    }
+
+    public static function getActiveForUser(int $userId): ?self
+    {
+        /** @var self|null $membership */
+        $membership = self::with('plan')
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$membership) {
+            return null;
+        }
+
+        $membership->refreshStatus();
+
+        return $membership->isActive() ? $membership : null;
     }
 
     /**
@@ -82,10 +124,10 @@ class UserMembership extends Model
     public function deductSession(): void
     {
         $this->sessions_used += 1;
-        $this->last_checkin_date = now();
+        $this->last_checkin_date = Carbon::now();
 
         // Auto-expire if sessions exhausted
-        if ($this->sessions_used >= $this->total_sessions) {
+        if ($this->total_sessions !== null && $this->sessions_used >= $this->total_sessions) {
             $this->status = 'expired';
         }
 

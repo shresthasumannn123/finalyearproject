@@ -252,6 +252,59 @@
   margin: 0;
 }
 
+/* ─── Attendance Groups ─────────────────────────── */
+.attendance-groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.attendance-member-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  padding: 20px;
+}
+
+.attendance-member-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.attendance-member-header h3 {
+  margin: 0 0 4px 0;
+  color: var(--text-primary);
+  font-size: 20px;
+}
+
+.attendance-member-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.attendance-scroll-panel {
+  max-height: 340px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.attendance-mini-table {
+  border: none;
+}
+
+.attendance-mini-table th,
+.attendance-mini-table td {
+  padding: 12px 14px;
+}
+
 /* ─── Buttons ────────────────────────────────────── */
 .trainer-dashboard .btn-primary {
   background: var(--accent);
@@ -457,6 +510,20 @@
   font-family: inherit;
   transition: border-color 0.2s;
   box-sizing: border-box;
+}
+
+.trainer-dashboard .modal-body .form-group input[type='date'] {
+  color-scheme: dark;
+}
+
+.trainer-dashboard .modal-body .form-group input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0) brightness(0.2) contrast(2);
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  padding: 3px;
+  opacity: 1;
+  cursor: pointer;
 }
 
 .trainer-dashboard .modal-body .form-group input:focus,

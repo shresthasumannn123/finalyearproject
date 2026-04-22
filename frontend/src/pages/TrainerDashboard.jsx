@@ -51,6 +51,24 @@ export default function TrainerDashboard() {
   const [profileForm, setProfileForm] = useState({ first_name: '', last_name: '', email: '', phone: '', address: '', specialization: '', experience: '' })
   const [profileSaving, setProfileSaving] = useState(false)
 
+  const attendanceGroups = attendance.reduce((groups, record) => {
+    const memberId = record.user?.id ?? `unknown-${record.id}`
+    const memberName = [record.user?.first_name, record.user?.last_name].filter(Boolean).join(' ') || 'Unknown Member'
+
+    if (!groups[memberId]) {
+      groups[memberId] = {
+        memberId,
+        memberName,
+        records: [],
+      }
+    }
+
+    groups[memberId].records.push(record)
+    return groups
+  }, {})
+
+  const attendanceGroupList = Object.values(attendanceGroups)
+
   const applyUserProfile = (userData) => {
     if (!userData) return
     setUser(userData)
@@ -182,7 +200,15 @@ export default function TrainerDashboard() {
     try {
       const res = await fetch(`${API}/trainer/workout-plans/${editItem.id}`, {
         method: 'PUT', headers: authHeaders(), credentials: 'include',
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          title: formData.title,
+          status: formData.status,
+          frequency: formData.frequency,
+          plan_start_date: formData.plan_start_date,
+          plan_end_date: formData.plan_end_date || null,
+          is_active: formData.is_active,
+          active_days: formData.active_days,
+        }),
       })
       if (res.ok) {
         fetchWorkoutPlans(); closeModal()
@@ -258,10 +284,12 @@ export default function TrainerDashboard() {
   const openEditWorkout = (wp) => {
     setEditItem(wp)
     setFormData({
-      member_id: wp.member_id,
       title: wp.title,
-      workout_details: wp.workout_details,
-      schedule_date: wp.schedule_date,
+      frequency: wp.frequency || 'weekly',
+      plan_start_date: wp.plan_start_date ? new Date(wp.plan_start_date).toISOString().split('T')[0] : '',
+      plan_end_date: wp.plan_end_date ? new Date(wp.plan_end_date).toISOString().split('T')[0] : '',
+      active_days: Array.isArray(wp.active_days) ? wp.active_days : [],
+      is_active: Boolean(wp.is_active),
       status: wp.status,
     })
     setShowModal('editWorkout')
@@ -357,22 +385,37 @@ export default function TrainerDashboard() {
                   setShowModal('markAttendance')
                 }}>+ Mark Attendance</button>
               </div>
-              <table className="data-table">
-                <thead>
-                  <tr><th>Date</th><th>Member</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                  {attendance.length > 0 ? attendance.map(a => (
-                    <tr key={a.id}>
-                      <td>{new Date(a.attendance_date).toLocaleDateString()}</td>
-                      <td>{a.user?.first_name} {a.user?.last_name}</td>
-                      <td>{a.check_in_time || '-'}</td>
-                      <td>{a.check_out_time || '-'}</td>
-                      <td><span className={`status-badge ${a.status}`}>{a.status}</span></td>
-                    </tr>
-                  )) : <tr><td colSpan="5" className="text-center">No attendance records</td></tr>}
-                </tbody>
-              </table>
+              {attendanceGroupList.length > 0 ? (
+                <div className="attendance-groups-grid">
+                  {attendanceGroupList.map(group => (
+                    <section key={group.memberId} className="attendance-member-card">
+                      <div className="attendance-member-header">
+                        <div>
+                          <h3>{group.memberName}</h3>
+                          <p>{group.records.length} attendance record{group.records.length === 1 ? '' : 's'}</p>
+                        </div>
+                      </div>
+                      <div className="attendance-scroll-panel">
+                        <table className="data-table attendance-mini-table">
+                          <thead>
+                            <tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr>
+                          </thead>
+                          <tbody>
+                            {group.records.map(a => (
+                              <tr key={a.id}>
+                                <td>{new Date(a.attendance_date).toLocaleDateString()}</td>
+                                <td>{a.check_in_time || '-'}</td>
+                                <td>{a.check_out_time || '-'}</td>
+                                <td><span className={`status-badge ${a.status}`}>{a.status}</span></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : <div className="no-data"><p>No attendance records</p></div>}
             </div>
           )}
 
@@ -399,6 +442,7 @@ export default function TrainerDashboard() {
                           <td>{new Date(wp.plan_start_date).toLocaleDateString()}</td>
                           <td><span className={`status-badge ${wp.is_active ? 'active' : 'inactive'}`}>{wp.is_active ? 'Active' : 'Inactive'}</span></td>
                           <td>
+                            <button className="btn-action btn-edit" onClick={() => openEditWorkout(wp)}>Edit</button>
                             <button className="btn-action btn-delete" onClick={() => handleDeleteWorkout(wp.id)}>Delete</button>
                           </td>
                         </tr>
@@ -587,12 +631,36 @@ export default function TrainerDashboard() {
               <input type="text" value={formData.title || ''} onChange={e => handleInput('title', e.target.value)} />
             </div>
             <div className="form-group">
-              <label>Workout Details</label>
-              <textarea value={formData.workout_details || ''} onChange={e => handleInput('workout_details', e.target.value)} />
+              <label>Frequency</label>
+              <select value={formData.frequency || 'weekly'} onChange={e => handleInput('frequency', e.target.value)}>
+                <option value="once">One-time</option>
+                <option value="weekly">Weekly</option>
+                <option value="daily">Daily</option>
+              </select>
             </div>
             <div className="form-group">
-              <label>Schedule Date</label>
-              <input type="date" value={formData.schedule_date || ''} onChange={e => handleInput('schedule_date', e.target.value)} />
+              <label>Plan Start Date</label>
+              <input type="date" value={formData.plan_start_date || ''} onChange={e => handleInput('plan_start_date', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Plan End Date</label>
+              <input type="date" value={formData.plan_end_date || ''} onChange={e => handleInput('plan_end_date', e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label>Active Days</label>
+              <input
+                type="text"
+                placeholder="Monday, Wednesday, Friday"
+                value={Array.isArray(formData.active_days) ? formData.active_days.join(', ') : ''}
+                onChange={e => handleInput('active_days', e.target.value.split(',').map(v => v.trim()).filter(Boolean))}
+              />
+            </div>
+            <div className="form-group">
+              <label>Is Active</label>
+              <select value={formData.is_active ? 'true' : 'false'} onChange={e => handleInput('is_active', e.target.value === 'true')}>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
             </div>
             <div className="form-group">
               <label>Status</label>
@@ -601,6 +669,29 @@ export default function TrainerDashboard() {
                 <option value="completed">Completed</option>
                 <option value="skipped">Skipped</option>
               </select>
+            </div>
+            <div className="form-group">
+              <label>Plan Exercises (Created)</label>
+              <div className="attendance-scroll-panel" style={{ maxHeight: 180 }}>
+                <table className="data-table attendance-mini-table">
+                  <thead>
+                    <tr><th>Day</th><th>Exercise</th><th>Sets</th><th>Reps</th><th>Weight</th></tr>
+                  </thead>
+                  <tbody>
+                    {(editItem?.days || []).flatMap(day =>
+                      (day.exercises || []).map(ex => (
+                        <tr key={`${day.id}-${ex.id}`}>
+                          <td>{day.day_name}</td>
+                          <td>{ex.exercise_name}</td>
+                          <td>{ex.sets}</td>
+                          <td>{ex.reps}</td>
+                          <td>{ex.weight_kg ?? '-'}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
             <button type="submit" className="btn-primary btn-full">Update Plan</button>
           </form>

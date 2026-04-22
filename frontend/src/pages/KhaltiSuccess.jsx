@@ -4,57 +4,57 @@ import '../styles/MemberDashboard.css'
 
 const API = 'http://localhost:8000/api'
 
-export default function EsewaSuccess() {
+export default function KhaltiSuccess() {
   const [searchParams] = useSearchParams()
   const [status, setStatus] = useState('verifying')
-  const [message, setMessage] = useState('Verifying your payment...')
+  const [message, setMessage] = useState('Verifying your Khalti payment...')
   const navigate = useNavigate()
 
   useEffect(() => {
-    const data = searchParams.get('data')
-    if (data) {
-      verifyPayment(data)
+    const pidx = searchParams.get('pidx')
+    if (pidx) {
+      verifyPayment(pidx)
     } else {
       setStatus('error')
-      setMessage('No payment data received.')
+      setMessage('No Khalti payment reference received.')
     }
   }, [])
 
-  const verifyPayment = async (data) => {
+  const verifyPayment = async (pidx) => {
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch(`${API}/esewa/verify`, {
+      const res = await fetch(`${API}/khalti/verify`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-        body: JSON.stringify({ data }),
+        body: JSON.stringify({ pidx }),
       })
 
-      const result = await res.json()
-
+      const result = await res.json().catch(() => ({}))
       if (res.ok) {
         setStatus('success')
-        setMessage(result.message || 'Payment verified! Your membership has been activated.')
+        setMessage(result.message || 'Khalti payment verified! Membership activated.')
       } else {
         setStatus('error')
-        setMessage(result.message || 'Payment verification failed.')
+        setMessage(result.message || 'Khalti payment verification failed.')
       }
     } catch (error) {
       setStatus('error')
-      setMessage('Could not verify payment. Please contact support.')
+      setMessage('Could not verify Khalti payment. Please contact support.')
     }
   }
 
   return (
-    <div className="esewa-callback-page">
+    <div className="payment-callback-page">
       <div className="callback-card">
         {status === 'verifying' && (
           <>
             <div className="spinner"></div>
             <h2>Verifying Payment...</h2>
-            <p>Please wait while we verify your eSewa payment.</p>
+            <p>Please wait while we verify your Khalti payment.</p>
           </>
         )}
         {status === 'success' && (

@@ -7,7 +7,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\TrainerController;
 use App\Http\Controllers\MemberWorkoutController;
-use App\Http\Controllers\EsewaController;
+use App\Http\Controllers\KhaltiController;
 use App\Http\Controllers\ProductController;
 
 // Public routes
@@ -62,6 +62,18 @@ Route::middleware('auth:sanctum')->group(function () {
         // Attendance
         Route::get('/attendance', [AdminController::class, 'getAllAttendance']);
         Route::post('/attendance', [AdminController::class, 'markAttendance']);
+
+        // Workout Plans
+        Route::get('/workout-plans', [AdminController::class, 'getWorkoutPlans']);
+        Route::post('/workout-plans', [AdminController::class, 'createWorkoutPlan']);
+        Route::put('/workout-plans/{id}', [AdminController::class, 'updateWorkoutPlan']);
+        Route::delete('/workout-plans/{id}', [AdminController::class, 'deleteWorkoutPlan']);
+
+        // Progress
+        Route::get('/progress', [AdminController::class, 'getProgress']);
+        Route::post('/progress', [AdminController::class, 'addProgress']);
+        Route::put('/progress/{id}', [AdminController::class, 'updateProgress']);
+        Route::delete('/progress/{id}', [AdminController::class, 'deleteProgress']);
 
         // Payments
         Route::get('/payments', [AdminController::class, 'getPayments']);
@@ -127,14 +139,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/workout/exercise/log', [MemberWorkoutController::class, 'logExerciseCompletion']);
     });
 
-    // ─── eSewa Payment ───────────────────────────────────
-    Route::post('/esewa/initiate', [EsewaController::class, 'initiate']);
-    Route::post('/esewa/verify', [EsewaController::class, 'verify']);
-    Route::post('/esewa/failure', [EsewaController::class, 'failure']);
-
-    // ─── Mock eSewa Payment (for testing) ─────────────────
-    Route::post('/esewa/mock-initiate', [EsewaController::class, 'mockInitiate']);
-    Route::post('/esewa/mock-success', [EsewaController::class, 'mockSuccess']);
-    Route::post('/esewa/mock-failure', [EsewaController::class, 'mockFailure']);
+    // ─── Khalti Payment (Sandbox) ────────────────────────
+    Route::post('/khalti/initiate', [KhaltiController::class, 'initiate']);
+    Route::post('/khalti/verify', [KhaltiController::class, 'verify']);
 });
 

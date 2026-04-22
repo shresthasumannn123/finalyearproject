@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { MemberDailyWorkout } from '../components/MemberDailyWorkout'
 import { DailyAttendanceTracker } from '../components/DailyAttendanceTracker'
+import { getStorageUrl } from '../config/api'
 import '../styles/MemberDashboard.css'
 
 const API = 'http://localhost:8000/api'
@@ -29,11 +30,12 @@ export default function MemberDashboard() {
   const [progressData, setProgressData] = useState([])
   const [myTrainer, setMyTrainer] = useState(null)
   const [activeTab, setActiveTab] = useState('overview')
-  const [esewaLoading, setEsewaLoading] = useState(false)
-  const [useMockPayment, setUseMockPayment] = useState(false)
+  const [loadingPlanId, setLoadingPlanId] = useState(null)
+  const [membershipState, setMembershipState] = useState('new')
+  const [canPurchaseMembership, setCanPurchaseMembership] = useState(true)
+  const [canRenewMembership, setCanRenewMembership] = useState(false)
   const [profileForm, setProfileForm] = useState({ first_name: '', last_name: '', email: '', phone: '', address: '' })
   const [profileSaving, setProfileSaving] = useState(false)
-  const esewaFormRef = useRef(null)
   const navigate = useNavigate()
 
   const applyUserProfile = (userData) => {
@@ -73,6 +75,9 @@ export default function MemberDashboard() {
       if (membershipRes.ok) {
         const data = await membershipRes.json()
         setMembership(data.membership)
+        setMembershipState(data.membership_state || 'new')
+        setCanPurchaseMembership(data.can_purchase_membership ?? true)
+        setCanRenewMembership(data.can_renew_membership ?? false)
       }
       if (attendanceRes.ok) {
         const data = await attendanceRes.json()
@@ -180,89 +185,40 @@ export default function MemberDashboard() {
     }
   }
 
-  const handleEsewaPayment = async (planId) => {
-    setEsewaLoading(true)
+  const handleKhaltiPayment = async (planId) => {
+    if (!canPurchaseMembership) {
+      alert('Your current membership is still active. You can renew only after it is completed.')
+      return
+    }
+
+    setLoadingPlanId(planId)
     try {
-      if (useMockPayment) {
-        // Mock Payment Flow
-        const endpoint = `${API}/esewa/mock-initiate`
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ membership_plan_id: planId }),
-        })
+      const res = await fetch(`${API}/khalti/initiate`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ membership_plan_id: planId }),
+      })
 
-        if (res.ok) {
-          const data = await res.json()
-          const { transaction_uuid } = data
-
-          // Show mock payment dialog
-          const choice = window.confirm(
-            `🧪 Mock Payment Test\n\nPlan: ${data.plan_name}\nAmount: Rs. ${data.amount}\n\nClick OK for ✅ SUCCESS\nClick CANCEL for ❌ FAILURE`
-          )
-
-          if (choice) {
-            // Success
-            const verifyRes = await fetch(`${API}/esewa/mock-success`, {
-              method: 'POST',
-              headers: authHeaders(),
-              body: JSON.stringify({ transaction_uuid }),
-            })
-
-            if (verifyRes.ok) {
-              alert('✅ Mock Payment Successful! Membership activated.')
-              fetchData()
-              setActiveTab('membership')
-            }
-          } else {
-            // Failure
-            await fetch(`${API}/esewa/mock-failure`, {
-              method: 'POST',
-              headers: authHeaders(),
-              body: JSON.stringify({ transaction_uuid }),
-            })
-            alert('❌ Mock Payment Failed! Try again.')
-          }
-        } else {
-          const err = await res.json()
-          alert(err.message || 'Error with mock payment')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        if (res.status === 409 && data.error === 'ACTIVE_MEMBERSHIP_EXISTS') {
+          setMembership(data.membership || membership)
+          setMembershipState('active')
+          setCanPurchaseMembership(false)
+          setCanRenewMembership(false)
         }
-      } else {
-        // Real eSewa Payment Flow
-        const res = await fetch(`${API}/esewa/initiate`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ membership_plan_id: planId }),
-        })
-
-        if (res.ok) {
-          const data = await res.json()
-          const { esewa_url, form_data } = data
-
-          // Create and submit eSewa form
-          const form = document.createElement('form')
-          form.method = 'POST'
-          form.action = esewa_url
-
-          Object.entries(form_data).forEach(([key, value]) => {
-            const input = document.createElement('input')
-            input.type = 'hidden'
-            input.name = key
-            input.value = value
-            form.appendChild(input)
-          })
-
-          document.body.appendChild(form)
-          form.submit()
-        } else {
-          const err = await res.json()
-          alert(err.message || 'Error initiating payment')
-          setEsewaLoading(false)
-        }
+        const providerError = data?.error?.detail || data?.error?.message || data?.error
+        throw new Error(providerError ? `${data.message || 'Error initiating Khalti payment'}: ${providerError}` : (data.message || 'Error initiating Khalti payment'))
       }
+
+      if (!data.payment_url) {
+        throw new Error('Khalti payment URL not received')
+      }
+
+      window.location.href = data.payment_url
     } catch (error) {
-      alert('Error initiating payment')
-      setEsewaLoading(false)
+      alert(error.message || 'Error initiating Khalti payment')
+      setLoadingPlanId(null)
     }
   }
 
@@ -310,8 +266,58 @@ export default function MemberDashboard() {
     return new Date(a.attendance_date).toDateString() === new Date().toDateString()
   })
 
-  const canCheckIn = !todayAttendance
-  const canCheckOut = !!todayAttendance && !todayAttendance.check_out_time
+  // Membership access helpers
+  const hasActiveMembership = !!(
+    membership &&
+    membership.status === 'active' &&
+    new Date(membership.end_date) >= new Date(new Date().toDateString())
+  )
+  const membershipExpired = !!(membership && !hasActiveMembership)
+  const plansTabTitle = canRenewMembership || membershipState === 'renew' ? 'Renew Membership' : 'Buy Membership'
+  const plansButtonLabel = canRenewMembership || membershipState === 'renew' ? 'Renew with Khalti' : 'Pay with Khalti'
+
+  const MembershipRequired = () => (
+    <div className="membership-locked">
+      <div className="lock-icon">🔒</div>
+      <h3>{membershipExpired ? 'Membership Expired' : 'No Active Membership'}</h3>
+      <p>
+        {membershipExpired
+          ? 'Your membership has expired. Renew it to access this feature.'
+          : 'You need an active membership to access this feature.'}
+      </p>
+      <button className="btn-primary" onClick={() => setActiveTab('plans')}>
+        {membershipExpired ? 'Renew Membership' : 'Browse Plans'}
+      </button>
+    </div>
+  )
+
+  const canCheckIn = hasActiveMembership && !todayAttendance
+  const canCheckOut = hasActiveMembership && !!todayAttendance && !todayAttendance.check_out_time
+  const hasCheckedInToday = hasActiveMembership && !!todayAttendance?.check_in_time
+  const hasCheckedOutToday = hasActiveMembership && !!todayAttendance?.check_out_time
+  const canAccessWorkoutTabs = hasCheckedInToday && !hasCheckedOutToday
+  const workoutPlanCount = workoutPlans?.length || 0
+  const activeWorkoutPlanCount = (workoutPlans || []).filter((wp) => wp.is_active).length
+  const totalWorkoutDays = (workoutPlans || []).reduce((sum, wp) => sum + (wp.days?.length || 0), 0)
+  const totalExercises = (workoutPlans || []).reduce(
+    (sum, wp) => sum + (wp.days || []).reduce((daySum, day) => daySum + (day.exercises?.length || 0), 0),
+    0
+  )
+
+  const WorkoutSessionRequired = () => (
+    <div className="membership-locked">
+      <div className="lock-icon">🔐</div>
+      <h3>{hasCheckedOutToday ? 'Workout Session Closed' : 'Check In Required'}</h3>
+      <p>
+        {hasCheckedOutToday
+          ? 'You have already checked out for today. Workouts are locked until your next check-in.'
+          : 'Please check in from the Attendance tab to unlock today\'s workout and workout plans.'}
+      </p>
+      <button className="btn-primary" onClick={() => setActiveTab('attendance')}>
+        Go to Attendance
+      </button>
+    </div>
+  )
 
   const formatDuration = (minutes) => {
     if (!minutes && minutes !== 0) return 'N/A'
@@ -341,7 +347,7 @@ export default function MemberDashboard() {
           ['daily-workout', '🏃 Today\'s Workout'],
           ['workouts', '💪 Workouts'],
           ['progress', '📈 Progress'],
-          ['plans', '💎 Buy Plan'],
+          ['plans', canRenewMembership || membershipState === 'renew' ? '♻️ Renew Plan' : '💎 Buy Plan'],
           ['attendance', '📋 Attendance'],
           ['payments', '💳 Payments'],
           ['profile', '👤 Profile'],
@@ -365,7 +371,11 @@ export default function MemberDashboard() {
                 <div className="stat-card">
                   <h3>Membership Status</h3>
                   <p className="stat-value">{membership?.status ? membership.status.toUpperCase() : 'No Active'}</p>
-                  <small>{membership ? `${calculateDaysLeft()} days left` : 'Purchase a plan'}</small>
+                  <small>
+                    {hasActiveMembership
+                      ? `${calculateDaysLeft()} days left`
+                      : (canRenewMembership ? 'Renewal available' : 'Purchase a plan')}
+                  </small>
                 </div>
                 <div className="stat-card">
                   <h3>This Month Visits</h3>
@@ -397,7 +407,7 @@ export default function MemberDashboard() {
                   <div className="trainer-preview-content">
                     <div className="trainer-preview-avatar">
                       {myTrainer.profile_photo_url ? (
-                        <img src={`/storage/${myTrainer.profile_photo_url}`} alt={`${myTrainer.first_name} ${myTrainer.last_name}`} />
+                        <img src={getStorageUrl(myTrainer.profile_photo_url)} alt={`${myTrainer.first_name} ${myTrainer.last_name}`} />
                       ) : (
                         <div className="avatar-placeholder-small">👨‍🏫</div>
                       )}
@@ -415,12 +425,28 @@ export default function MemberDashboard() {
               )}
 
               <div className="check-actions">
-                <button className="btn-primary btn-large" onClick={handleCheckIn} disabled={!canCheckIn}>
-                  📍 Check In
-                </button>
-                <button className="btn-secondary btn-large" onClick={handleCheckOut} disabled={!canCheckOut}>
-                  🕒 Check Out
-                </button>
+                {hasActiveMembership ? (
+                  <>
+                    <button className="btn-primary btn-large" onClick={handleCheckIn} disabled={!canCheckIn}>
+                      📍 Check In
+                    </button>
+                    <button className="btn-secondary btn-large" onClick={handleCheckOut} disabled={!canCheckOut}>
+                      🕒 Check Out
+                    </button>
+                  </>
+                ) : (
+                  <div className="membership-locked-inline">
+                    <span>🔒</span>
+                    <p>
+                      {membershipExpired
+                        ? 'Your membership expired. '
+                        : 'No active membership. '}
+                      <button className="btn-link" onClick={() => setActiveTab('plans')}>
+                        {membershipExpired ? 'Renew now' : 'Get a plan'}
+                      </button>
+                    </p>
+                  </div>
+                )}
               </div>
 
               {todayAttendance && (
@@ -464,6 +490,11 @@ export default function MemberDashboard() {
                       </strong>
                     </div>
                   </div>
+                  {!hasActiveMembership && (
+                    <button className="btn-primary" onClick={() => setActiveTab('plans')}>
+                      Renew Membership
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="no-data">
@@ -485,7 +516,7 @@ export default function MemberDashboard() {
                   <div className="trainer-info-section">
                     <div className="trainer-avatar">
                       {myTrainer.profile_photo_url ? (
-                        <img src={`/storage/${myTrainer.profile_photo_url}`} alt={`${myTrainer.first_name} ${myTrainer.last_name}`} />
+                        <img src={getStorageUrl(myTrainer.profile_photo_url)} alt={`${myTrainer.first_name} ${myTrainer.last_name}`} />
                       ) : (
                         <div className="avatar-placeholder">👨‍🏫</div>
                       )}
@@ -495,12 +526,16 @@ export default function MemberDashboard() {
                       <p className="trainer-specialization">
                         <strong>Specialization:</strong> {myTrainer.specialization || 'General Fitness'}
                       </p>
-                      <p className="trainer-email">
-                        <strong>Email:</strong> {myTrainer.email}
-                      </p>
-                      <p className="trainer-phone">
-                        <strong>Phone:</strong> {myTrainer.phone || 'Not provided'}
-                      </p>
+                      <div className="trainer-meta-grid">
+                        <div className="trainer-meta-item">
+                          <span>Email</span>
+                          <strong>{myTrainer.email || 'Not provided'}</strong>
+                        </div>
+                        <div className="trainer-meta-item">
+                          <span>Phone</span>
+                          <strong>{myTrainer.phone || 'Not provided'}</strong>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div className="trainer-action">
@@ -519,43 +554,37 @@ export default function MemberDashboard() {
           {/* Daily Workout Tab */}
           {activeTab === 'daily-workout' && (
             <div className="tab-content">
-              <MemberDailyWorkout />
+              {!hasActiveMembership ? (
+                <MembershipRequired />
+              ) : canAccessWorkoutTabs ? (
+                <MemberDailyWorkout />
+              ) : (
+                <WorkoutSessionRequired />
+              )}
             </div>
           )}
 
-          {/* Buy Plans Tab - eSewa Integration */}
+          {/* Buy Plans Tab */}
           {activeTab === 'plans' && (
             <div className="tab-content">
-              <h2>Membership Plans</h2>
-              <p className="section-subtitle">Choose a plan and pay securely via eSewa</p>
+              <h2>{plansTabTitle}</h2>
+              <p className="section-subtitle">
+                {canPurchaseMembership
+                  ? (canRenewMembership
+                    ? 'Your previous membership has finished. Choose a plan to renew via Khalti sandbox.'
+                    : 'Choose a plan and pay securely via Khalti sandbox.')
+                  : 'Your current membership is still active. New purchases are locked until it ends.'}
+              </p>
 
-              {/* Mock Payment Toggle - For Testing */}
-              <div style={{
-                padding: '15px',
-                marginBottom: '20px',
-                backgroundColor: useMockPayment ? 'rgba(255, 193, 7, 0.1)' : 'rgba(76, 175, 80, 0.1)',
-                border: `2px solid ${useMockPayment ? '#ffc107' : '#4caf50'}`,
-                borderRadius: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '15px'
-              }}>
-                <input
-                  type="checkbox"
-                  id="mockPayment"
-                  checked={useMockPayment}
-                  onChange={(e) => setUseMockPayment(e.target.checked)}
-                  style={{ width: '20px', height: '20px', cursor: 'pointer' }}
-                />
-                <label htmlFor="mockPayment" style={{ cursor: 'pointer', margin: 0, flex: 1 }}>
-                  <strong>🧪 Test Mode (Mock Payment)</strong>
-                  <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginTop: '5px' }}>
-                    {useMockPayment
-                      ? '✅ Using simulated payments - No real charges'
-                      : '💚 Using real eSewa sandbox'}
-                  </span>
-                </label>
-              </div>
+              {!canPurchaseMembership && membership && (
+                <div className="membership-locked-inline">
+                  <span>🔒</span>
+                  <p>
+                    Active plan: <strong>{membership.plan?.name || 'Current Plan'}</strong> until{' '}
+                    <strong>{new Date(membership.end_date).toLocaleDateString()}</strong>.
+                  </p>
+                </div>
+              )}
 
               <div className="plans-grid">
                 {plans.length > 0 ? plans.map(plan => (
@@ -565,19 +594,19 @@ export default function MemberDashboard() {
                     <p className="plan-price-large">Rs. {parseFloat(plan.price).toFixed(2)}</p>
                     <p className="plan-desc">{plan.description || 'Full gym access'}</p>
                     <button
-                      className="btn-esewa"
-                      onClick={() => handleEsewaPayment(plan.id)}
-                      disabled={esewaLoading}
+                      className="btn-khalti"
+                      onClick={() => handleKhaltiPayment(plan.id)}
+                      disabled={loadingPlanId !== null || !canPurchaseMembership}
                     >
-                      {esewaLoading ? 'Processing...' : (useMockPayment ? '🧪 Test Payment' : '💚 Pay with eSewa')}
+                      {loadingPlanId === plan.id ? 'Processing...' : `🟣 ${plansButtonLabel}`}
                     </button>
                   </div>
                 )) : (
                   <p className="text-center">No plans available at the moment.</p>
                 )}
               </div>
-              <div className="esewa-info">
-                <p>🔒 Payments are processed securely through eSewa. You will be redirected to eSewa to complete the payment.</p>
+              <div className="payment-info">
+                <p>🔒 Payments are processed securely through Khalti sandbox. You will be redirected to complete payment.</p>
               </div>
             </div>
           )}
@@ -585,7 +614,11 @@ export default function MemberDashboard() {
           {/* Attendance Tab */}
           {activeTab === 'attendance' && (
             <div className="tab-content">
-              <DailyAttendanceTracker />
+              {hasActiveMembership ? (
+                <DailyAttendanceTracker />
+              ) : (
+                <MembershipRequired />
+              )}
             </div>
           )}
 
@@ -605,15 +638,15 @@ export default function MemberDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.length > 0 ? (
-                    payments.map((payment) => (
+                  {(payments || []).filter((payment) => (payment.status || '').toLowerCase() === 'completed').length > 0 ? (
+                    (payments || []).filter((payment) => (payment.status || '').toLowerCase() === 'completed').map((payment) => (
                       <tr key={payment.id}>
                         <td>{new Date(payment.payment_date).toLocaleDateString()}</td>
                         <td>Rs. {parseFloat(payment.amount).toFixed(2)}</td>
                         <td>{payment.membership_plan?.name || 'N/A'}</td>
                         <td>
                           <span className={`method-badge ${payment.payment_method}`}>
-                            {payment.payment_method === 'esewa' ? '💚 eSewa' : payment.payment_method}
+                            {payment.payment_method === 'khalti' ? '🟣 Khalti' : payment.payment_method}
                           </span>
                         </td>
                         <td className="txn-id">{payment.transaction_id || '-'}</td>
@@ -627,7 +660,7 @@ export default function MemberDashboard() {
                   ) : (
                     <tr>
                       <td colSpan="6" className="text-center">
-                        No payments found
+                        No completed payments found
                       </td>
                     </tr>
                   )}
@@ -638,28 +671,76 @@ export default function MemberDashboard() {
 
           {/* Workout Plans Tab */}
           {activeTab === 'workouts' && (
-            <div className="tab-content">
-              <h2>My Workout Plans</h2>
-              {myTrainer && (
-                <p className="section-subtitle">Trainer: {myTrainer.first_name} {myTrainer.last_name} — {myTrainer.specialization || 'General'}</p>
-              )}
+            <div className="tab-content workout-tab-content">
+              {!hasActiveMembership ? (
+                <MembershipRequired />
+              ) : !canAccessWorkoutTabs ? (
+                <WorkoutSessionRequired />
+              ) : (
+              <>
+              <section className="workout-overview-panel">
+                <div className="workout-overview-copy">
+                  <span className="workout-kicker">Member Training Console</span>
+                  <h2>My Workout Plans</h2>
+                  <p className="workout-overview-text">
+                    {myTrainer
+                      ? `Coach ${myTrainer.first_name} ${myTrainer.last_name} built this structure for your ${myTrainer.specialization || 'fitness'} track.`
+                      : 'Track every assigned split, session block, and exercise from one focused training surface.'}
+                  </p>
+                </div>
+                <div className="workout-overview-metrics">
+                  <div className="workout-metric-card">
+                    <span className="metric-label">Plans Loaded</span>
+                    <strong className="metric-value">{workoutPlanCount}</strong>
+                    <small className="metric-note">Programs in your dashboard</small>
+                  </div>
+                  <div className="workout-metric-card">
+                    <span className="metric-label">Active Blocks</span>
+                    <strong className="metric-value">{activeWorkoutPlanCount}</strong>
+                    <small className="metric-note">Currently running plans</small>
+                  </div>
+                  <div className="workout-metric-card">
+                    <span className="metric-label">Training Days</span>
+                    <strong className="metric-value">{totalWorkoutDays}</strong>
+                    <small className="metric-note">Scheduled day sections</small>
+                  </div>
+                  <div className="workout-metric-card accent">
+                    <span className="metric-label">Exercise Slots</span>
+                    <strong className="metric-value">{totalExercises}</strong>
+                    <small className="metric-note">Movements to execute</small>
+                  </div>
+                </div>
+              </section>
+
               {workoutPlans && Array.isArray(workoutPlans) && workoutPlans.length > 0 ? (
-                <div className="workout-plans-container">
+                <div className="workout-plans-container immersive">
                   {workoutPlans.map(wp => (
                     <div key={wp.id} className="workout-plan-card">
                       <div className="plan-header">
-                        <div className="plan-title-section">
-                          <h3>{wp.title}</h3>
-                          <span className={`plan-status ${wp.is_active ? 'active' : 'inactive'}`}>
-                            {wp.is_active ? '✓ Active' : 'Inactive'}
-                          </span>
+                        <div className="plan-title-cluster">
+                          <div className="plan-title-section">
+                            <h3>{wp.title}</h3>
+                            <span className={`plan-status ${wp.is_active ? 'active' : 'inactive'}`}>
+                              {wp.is_active ? 'Active Program' : 'Archived'}
+                            </span>
+                          </div>
+                          <p className="plan-summary-copy">
+                            {(wp.days?.length || 0)} training day{(wp.days?.length || 0) === 1 ? '' : 's'} with{' '}
+                            {(wp.days || []).reduce((sum, day) => sum + (day.exercises?.length || 0), 0)} exercise slot{(wp.days || []).reduce((sum, day) => sum + (day.exercises?.length || 0), 0) === 1 ? '' : 's'}.
+                          </p>
                         </div>
-                        <div className="plan-dates">
-                          <span className="date-badge">
-                            📅 {wp.plan_start_date ? new Date(wp.plan_start_date).toLocaleDateString() : 'N/A'} 
-                            {wp.plan_end_date ? ` - ${new Date(wp.plan_end_date).toLocaleDateString()}` : ' onwards'}
-                          </span>
-                          <span className="frequency-badge">{wp.frequency || 'weekly'}</span>
+                        <div className="plan-meta-grid">
+                          <div className="plan-meta-card">
+                            <span className="plan-meta-label">Schedule Window</span>
+                            <strong className="plan-meta-value">
+                              {wp.plan_start_date ? new Date(wp.plan_start_date).toLocaleDateString() : 'N/A'}
+                              {wp.plan_end_date ? ` - ${new Date(wp.plan_end_date).toLocaleDateString()}` : ' onwards'}
+                            </strong>
+                          </div>
+                          <div className="plan-meta-card compact">
+                            <span className="plan-meta-label">Cadence</span>
+                            <strong className="plan-meta-value capitalize">{wp.frequency || 'weekly'}</strong>
+                          </div>
                         </div>
                       </div>
 
@@ -667,7 +748,10 @@ export default function MemberDashboard() {
                         <div className="plan-days-section">
                           {wp.days.map(day => (
                             <div key={day.id} className="day-section">
-                              <h4 className="day-name">📅 {day.day_name}</h4>
+                              <div className="day-section-header">
+                                <h4 className="day-name">{day.day_name}</h4>
+                                <span className="day-count-chip">{day.exercises?.length || 0} exercises</span>
+                              </div>
                               {day.exercises && Array.isArray(day.exercises) && day.exercises.length > 0 ? (
                                 <div className="exercises-list">
                                   {day.exercises.map((ex, idx) => (
@@ -676,10 +760,10 @@ export default function MemberDashboard() {
                                       <div className="exercise-details">
                                         <span className="exercise-name">{ex.exercise_name}</span>
                                         <div className="exercise-specs">
-                                          <span className="spec">Sets: <strong>{ex.sets}</strong></span>
-                                          <span className="spec">Reps: <strong>{ex.reps}</strong></span>
+                                          <span className="spec">Sets <strong>{ex.sets}</strong></span>
+                                          <span className="spec">Reps <strong>{ex.reps}</strong></span>
                                           {ex.weight_kg && (
-                                            <span className="spec">Weight: <strong>{ex.weight_kg} kg</strong></span>
+                                            <span className="spec">Load <strong>{ex.weight_kg} kg</strong></span>
                                           )}
                                         </div>
                                       </div>
@@ -704,12 +788,18 @@ export default function MemberDashboard() {
                   <p className="text-muted">Your trainer will add daily workout plans for you here.</p>
                 </div>
               )}
+              </>
+              )}
             </div>
           )}
 
           {/* Progress Tab */}
           {activeTab === 'progress' && (
             <div className="tab-content">
+              {!hasActiveMembership ? (
+                <MembershipRequired />
+              ) : (
+              <>
               <h2>Fitness Progress</h2>
               {progressData.length > 0 && (
                 <div className="chart-container">
@@ -738,6 +828,8 @@ export default function MemberDashboard() {
                   <div className="no-data"><p>No progress records yet.</p></div>
                 )}
               </div>
+              </>
+              )}
             </div>
           )}
 

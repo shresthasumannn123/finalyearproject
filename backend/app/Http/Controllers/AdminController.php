@@ -9,6 +9,8 @@ use App\Models\Payment;
 use App\Models\Attendance;
 use App\Models\Progress;
 use App\Models\WorkoutPlan;
+use App\Models\WorkoutPlanDay;
+use App\Models\Exercise;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -348,6 +350,290 @@ class AdminController extends Controller
         ]);
     }
 
+    // ─── WORKOUT PLAN MANAGEMENT ───────────────────────────
+
+    public function getWorkoutPlans(Request $request)
+    {
+        $query = WorkoutPlan::with(['member', 'trainer', 'days.exercises']);
+
+        if ($request->filled('member_id')) {
+            $query->where('member_id', $request->member_id);
+        }
+
+        if ($request->filled('trainer_id')) {
+            $query->where('trainer_id', $request->trainer_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        $plans = $query->latest('created_at')->get();
+
+        return response()->json($plans);
+    }
+
+    public function createWorkoutPlan(Request $request)
+    {
+        $validated = $request->validate([
+            'member_id' => 'required|exists:users,id',
+            'trainer_id' => 'nullable|exists:users,id',
+            'title' => 'required|string|max:255',
+            'frequency' => 'required|in:once,weekly,daily',
+            'active_days' => 'required|array|min:1',
+            'active_days.*' => 'string',
+            'plan_start_date' => 'required|date',
+            'plan_end_date' => 'nullable|date|after:plan_start_date',
+            'status' => 'nullable|in:pending,completed,skipped',
+            'is_active' => 'nullable|boolean',
+            'days' => 'required|array|min:1',
+            'days.*.day_name' => 'required|string',
+            'days.*.exercises' => 'required|array|min:1',
+            'days.*.exercises.*.exercise_name' => 'required|string',
+            'days.*.exercises.*.sets' => 'required|integer|min:1',
+            'days.*.exercises.*.reps' => 'required|integer|min:1',
+            'days.*.exercises.*.weight_kg' => 'nullable|numeric',
+        ]);
+
+        $member = User::where('id', $validated['member_id'])
+            ->where('role', 'member')
+            ->first();
+
+        if (!$member) {
+            return response()->json(['message' => 'Selected user is not a member'], 422);
+        }
+
+        $trainerId = $validated['trainer_id'] ?? $member->trainer_id;
+        if (!$trainerId) {
+            return response()->json(['message' => 'Member has no assigned trainer. Provide trainer_id.'], 422);
+        }
+
+        $trainer = User::where('id', $trainerId)
+            ->where('role', 'trainer')
+            ->first();
+
+        if (!$trainer) {
+            return response()->json(['message' => 'Invalid trainer_id'], 422);
+        }
+
+        $activeMembership = UserMembership::where('user_id', $member->id)
+            ->where('status', 'active')
+            ->first();
+
+        if (!$activeMembership || !$activeMembership->isActive()) {
+            return response()->json([
+                'message' => 'Member must have an active membership to create a workout plan',
+            ], 403);
+        }
+
+        $plan = WorkoutPlan::create([
+            'trainer_id' => $trainer->id,
+            'member_id' => $member->id,
+            'title' => $validated['title'],
+            'frequency' => $validated['frequency'],
+            'active_days' => $validated['active_days'],
+            'plan_start_date' => $validated['plan_start_date'],
+            'plan_end_date' => $validated['plan_end_date'] ?? null,
+            'is_active' => $validated['is_active'] ?? true,
+            'status' => $validated['status'] ?? 'pending',
+        ]);
+
+        foreach ($validated['days'] as $dayIndex => $dayData) {
+            $day = WorkoutPlanDay::create([
+                'workout_plan_id' => $plan->id,
+                'day_name' => $dayData['day_name'],
+                'day_order' => $dayIndex + 1,
+            ]);
+
+            foreach ($dayData['exercises'] as $exerciseIndex => $exerciseData) {
+                Exercise::create([
+                    'workout_plan_day_id' => $day->id,
+                    'exercise_name' => $exerciseData['exercise_name'],
+                    'sets' => $exerciseData['sets'],
+                    'reps' => $exerciseData['reps'],
+                    'weight_kg' => $exerciseData['weight_kg'] ?? null,
+                    'order' => $exerciseIndex + 1,
+                ]);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Workout plan created successfully',
+            'workout_plan' => $plan->load(['member', 'trainer', 'days.exercises']),
+        ], 201);
+    }
+
+    public function updateWorkoutPlan(Request $request, $id)
+    {
+        $plan = WorkoutPlan::findOrFail($id);
+
+        $validated = $request->validate([
+            'trainer_id' => 'sometimes|exists:users,id',
+            'member_id' => 'sometimes|exists:users,id',
+            'title' => 'sometimes|string|max:255',
+            'status' => 'sometimes|in:pending,completed,skipped',
+            'frequency' => 'sometimes|in:once,weekly,daily',
+            'active_days' => 'sometimes|array|min:1',
+            'active_days.*' => 'string',
+            'plan_start_date' => 'sometimes|date',
+            'plan_end_date' => 'sometimes|nullable|date|after:plan_start_date',
+            'is_active' => 'sometimes|boolean',
+        ]);
+
+        if (isset($validated['trainer_id'])) {
+            $trainer = User::where('id', $validated['trainer_id'])
+                ->where('role', 'trainer')
+                ->first();
+
+            if (!$trainer) {
+                return response()->json(['message' => 'Invalid trainer_id'], 422);
+            }
+        }
+
+        if (isset($validated['member_id'])) {
+            $member = User::where('id', $validated['member_id'])
+                ->where('role', 'member')
+                ->first();
+
+            if (!$member) {
+                return response()->json(['message' => 'Invalid member_id'], 422);
+            }
+        }
+
+        $plan->update($validated);
+
+        return response()->json([
+            'message' => 'Workout plan updated',
+            'workout_plan' => $plan->fresh()->load(['member', 'trainer', 'days.exercises']),
+        ]);
+    }
+
+    public function deleteWorkoutPlan($id)
+    {
+        $plan = WorkoutPlan::findOrFail($id);
+        $plan->delete();
+
+        return response()->json(['message' => 'Workout plan deleted']);
+    }
+
+    // ─── PROGRESS MANAGEMENT ───────────────────────────────
+
+    public function getProgress(Request $request)
+    {
+        $query = Progress::with(['member', 'trainer']);
+
+        if ($request->filled('member_id')) {
+            $query->where('member_id', $request->member_id);
+        }
+
+        if ($request->filled('trainer_id')) {
+            $query->where('trainer_id', $request->trainer_id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('date', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('date', '<=', $request->end_date);
+        }
+
+        $progress = $query->latest('date')->get();
+
+        return response()->json($progress);
+    }
+
+    public function addProgress(Request $request)
+    {
+        $validated = $request->validate([
+            'member_id' => 'required|exists:users,id',
+            'trainer_id' => 'nullable|exists:users,id',
+            'date' => 'required|date',
+            'weight' => 'nullable|numeric|min:0|max:500',
+            'bmi' => 'nullable|numeric|min:0|max:100',
+            'body_fat' => 'nullable|numeric|min:0|max:100',
+            'notes' => 'nullable|string',
+        ]);
+
+        $member = User::where('id', $validated['member_id'])
+            ->where('role', 'member')
+            ->first();
+
+        if (!$member) {
+            return response()->json(['message' => 'Selected user is not a member'], 422);
+        }
+
+        $trainerId = $validated['trainer_id'] ?? $member->trainer_id;
+
+        if ($trainerId) {
+            $trainer = User::where('id', $trainerId)
+                ->where('role', 'trainer')
+                ->first();
+
+            if (!$trainer) {
+                return response()->json(['message' => 'Invalid trainer_id'], 422);
+            }
+        }
+
+        $progress = Progress::create([
+            'member_id' => $member->id,
+            'trainer_id' => $trainerId,
+            'date' => $validated['date'],
+            'weight' => $validated['weight'] ?? null,
+            'bmi' => $validated['bmi'] ?? null,
+            'body_fat' => $validated['body_fat'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        return response()->json([
+            'message' => 'Progress recorded',
+            'progress' => $progress->load(['member', 'trainer']),
+        ], 201);
+    }
+
+    public function updateProgress(Request $request, $id)
+    {
+        $progress = Progress::findOrFail($id);
+
+        $validated = $request->validate([
+            'trainer_id' => 'sometimes|nullable|exists:users,id',
+            'date' => 'sometimes|date',
+            'weight' => 'sometimes|nullable|numeric|min:0|max:500',
+            'bmi' => 'sometimes|nullable|numeric|min:0|max:100',
+            'body_fat' => 'sometimes|nullable|numeric|min:0|max:100',
+            'notes' => 'sometimes|nullable|string',
+        ]);
+
+        if (array_key_exists('trainer_id', $validated) && $validated['trainer_id']) {
+            $trainer = User::where('id', $validated['trainer_id'])
+                ->where('role', 'trainer')
+                ->first();
+
+            if (!$trainer) {
+                return response()->json(['message' => 'Invalid trainer_id'], 422);
+            }
+        }
+
+        $progress->update($validated);
+
+        return response()->json([
+            'message' => 'Progress updated',
+            'progress' => $progress->fresh()->load(['member', 'trainer']),
+        ]);
+    }
+
+    public function deleteProgress($id)
+    {
+        $progress = Progress::findOrFail($id);
+        $progress->delete();
+
+        return response()->json(['message' => 'Progress deleted']);
+    }
+
     // ─── PAYMENT MANAGEMENT ─────────────────────────────────
 
     public function getPayments()
@@ -362,7 +648,7 @@ class AdminController extends Controller
             'user_id' => 'required|exists:users,id',
             'membership_plan_id' => 'nullable|exists:membership_plans,id',
             'amount' => 'required|numeric|min:0',
-            'payment_method' => 'required|in:cash,card,bank_transfer,upi,esewa',
+            'payment_method' => 'required|in:cash,card,bank_transfer,upi,khalti',
             'status' => 'sometimes|in:pending,completed,failed,refunded',
             'notes' => 'nullable|string',
         ]);

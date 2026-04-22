@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Progress;
+use App\Models\UserMembership;
 use App\Models\WorkoutPlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class MemberController extends Controller
 {
@@ -15,10 +17,14 @@ class MemberController extends Controller
     public function getMembership(Request $request)
     {
         try {
-            $membership = $request->user()->memberships()->latest()->with('plan')->first();
+            $membership = UserMembership::getCurrentForUser($request->user()->id);
+            $activeMembership = UserMembership::getActiveForUser($request->user()->id);
             
             return response()->json([
-                'membership' => $membership
+                'membership' => $membership,
+                'can_purchase_membership' => !$activeMembership,
+                'can_renew_membership' => !$activeMembership && !!$membership,
+                'membership_state' => $activeMembership ? 'active' : ($membership ? 'renew' : 'new'),
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
@@ -33,10 +39,10 @@ class MemberController extends Controller
     public function getAttendance(Request $request)
     {
         try {
-            $userId = $request->user()->id;
             $attendance = $request->user()->attendance()
                 ->orderBy('attendance_date', 'desc')
                 ->get();
+            $attendance = $this->buildExpandedAttendanceHistory($request->user(), $attendance);
 
             // Calculate statistics
             $totalPresent = $attendance->where('status', 'present')->count();
@@ -75,6 +81,97 @@ class MemberController extends Controller
         }
     }
 
+    private function buildExpandedAttendanceHistory($user, Collection $attendance): Collection
+    {
+        $attendanceByDate = $attendance->keyBy(fn ($record) => $this->normalizeAttendanceDate($record->attendance_date));
+        $historyByDate = [];
+        $yesterday = now()->subDay()->startOfDay();
+
+        foreach ($user->memberships()->orderBy('start_date')->get() as $membership) {
+            if (!$membership->start_date) {
+                continue;
+            }
+
+            $periodStart = Carbon::parse($membership->start_date)->startOfDay();
+            $membershipEnd = $membership->end_date
+                ? Carbon::parse($membership->end_date)->startOfDay()
+                : now()->startOfDay();
+            $periodEnd = $membershipEnd->lt($yesterday) ? $membershipEnd : $yesterday;
+
+            if ($periodEnd->lt($periodStart)) {
+                continue;
+            }
+
+            for ($date = $periodStart->copy(); $date->lte($periodEnd); $date->addDay()) {
+                $dateKey = $date->toDateString();
+
+                if (array_key_exists($dateKey, $historyByDate)) {
+                    continue;
+                }
+
+                $historyByDate[$dateKey] = $attendanceByDate->has($dateKey)
+                    ? $this->serializeAttendanceRecord($attendanceByDate->get($dateKey))
+                    : $this->createAbsentAttendanceRecord($user->id, $dateKey);
+            }
+        }
+
+        foreach ($attendance as $record) {
+            $historyByDate[$this->normalizeAttendanceDate($record->attendance_date)] = $this->serializeAttendanceRecord($record);
+        }
+
+        return collect($historyByDate)
+            ->sortByDesc('attendance_date')
+            ->values();
+    }
+
+    private function serializeAttendanceRecord($record): array
+    {
+        return [
+            'id' => $record->id,
+            'user_id' => $record->user_id,
+            'attendance_date' => $this->normalizeAttendanceDate($record->attendance_date),
+            'check_in_time' => $this->formatAttendanceTime($record->check_in_time),
+            'check_out_time' => $this->formatAttendanceTime($record->check_out_time),
+            'gym_duration_minutes' => $record->gym_duration_minutes,
+            'status' => $record->status,
+            'created_at' => optional($record->created_at)?->toISOString(),
+            'updated_at' => optional($record->updated_at)?->toISOString(),
+        ];
+    }
+
+    private function createAbsentAttendanceRecord(int $userId, string $date): array
+    {
+        return [
+            'id' => null,
+            'user_id' => $userId,
+            'attendance_date' => $date,
+            'check_in_time' => null,
+            'check_out_time' => null,
+            'gym_duration_minutes' => null,
+            'status' => 'absent',
+            'created_at' => null,
+            'updated_at' => null,
+        ];
+    }
+
+    private function normalizeAttendanceDate($date): string
+    {
+        return $date instanceof Carbon
+            ? $date->toDateString()
+            : Carbon::parse($date)->toDateString();
+    }
+
+    private function formatAttendanceTime($time): ?string
+    {
+        if (!$time) {
+            return null;
+        }
+
+        return $time instanceof Carbon
+            ? $time->format('H:i:s')
+            : Carbon::parse($time)->format('H:i:s');
+    }
+
     /**
      * Get member's payment history
      */
@@ -98,6 +195,15 @@ class MemberController extends Controller
      */
     public function checkIn(Request $request)
     {
+        // Require an active membership
+        $activeMembership = UserMembership::getActiveForUser($request->user()->id);
+
+        if (!$activeMembership) {
+            return response()->json([
+                'message' => 'You need an active membership to check in.',
+            ], 403);
+        }
+
         try {
             $today = now()->toDateString();
             $existingAttendance = $request->user()
@@ -142,6 +248,15 @@ class MemberController extends Controller
      */
     public function checkOut(Request $request)
     {
+        // Require an active membership
+        $activeMembership = UserMembership::getActiveForUser($request->user()->id);
+
+        if (!$activeMembership) {
+            return response()->json([
+                'message' => 'You need an active membership to check out.',
+            ], 403);
+        }
+
         try {
             $today = now()->toDateString();
             $attendance = $request->user()
